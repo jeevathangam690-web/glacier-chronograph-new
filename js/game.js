@@ -1140,14 +1140,47 @@
       ctx.roundRect(p.x + ox, p.y, p.w, p.h, 6);
       ctx.fill();
 
-      // Snow / ice cap
-      ctx.fillStyle = p.kind === "moving" ? "#ffd479" : p.slippery ? "#7be7ff" : "#d8f4ff";
+      // Snow / ice cap with distinct style per platform type
+      ctx.fillStyle = p.kind === "moving" ? "#ffd479" : p.slippery ? "#7be7ff" : p.kind === "crumble" ? "#c2e6f5" : "#eefaff";
       ctx.beginPath();
       ctx.roundRect(p.x + ox, p.y, p.w, 8, [6, 6, 2, 2]);
       ctx.fill();
+
+      // Glossy highlight on slippery ice
       if (p.slippery) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-        ctx.fillRect(p.x + ox + 8, p.y + 2, Math.max(12, p.w - 16), 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+        ctx.fillRect(p.x + ox + 10, p.y + 2, Math.max(12, p.w - 20), 2);
+      }
+
+      // Crack lines on crumbling bridges
+      if (p.kind === "crumble") {
+        ctx.strokeStyle = "rgba(18, 52, 82, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x + ox + p.w * 0.28, p.y + 4);
+        ctx.lineTo(p.x + ox + p.w * 0.34, p.y + p.h * 0.65);
+        ctx.moveTo(p.x + ox + p.w * 0.72, p.y + 3);
+        ctx.lineTo(p.x + ox + p.w * 0.66, p.y + p.h * 0.75);
+        ctx.stroke();
+      }
+
+      // Subtle glowing core on moving clockwork platforms
+      if (p.kind === "moving") {
+        ctx.fillStyle = "rgba(255, 212, 121, 0.45)";
+        ctx.fillRect(p.x + ox + 12, p.y + p.h - 5, Math.max(10, p.w - 24), 2.5);
+      }
+
+      // Hanging miniature icicle fringe on solid ledges
+      if (p.kind === "solid" && p.h <= 40) {
+        ctx.fillStyle = "rgba(180, 236, 255, 0.55)";
+        for (let ix = p.x + 14; ix < p.x + p.w - 14; ix += 26) {
+          ctx.beginPath();
+          ctx.moveTo(ix - 5, p.y + p.h);
+          ctx.lineTo(ix + 5, p.y + p.h);
+          ctx.lineTo(ix, p.y + p.h + 9);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
     }
 
