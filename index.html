@@ -37,9 +37,13 @@
           <span class="shard-icon">◆</span>
           <span id="hudShards">0 / 0</span>
         </div>
-        <div class="hud-pill score-pill" title="Score">
-          <span class="pill-label">PTS</span>
+        <div class="hud-pill score-pill" title="Current Level Score">
+          <span class="pill-label">SCORE</span>
           <span id="hudScore">0</span>
+        </div>
+        <div class="hud-pill total-pill" title="Total Adventure Score">
+          <span class="pill-label">TOTAL</span>
+          <span id="hudTotalScore">0</span>
         </div>
         <button id="btnMute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
         <button id="btnRestart" class="icon-btn" title="Restart Level (Esc)" aria-label="Restart Level">↻</button>
@@ -152,8 +156,12 @@
             <span id="stateShards" class="stat-value">0 / 0</span>
           </div>
           <div class="stat">
-            <span class="stat-label">SCORE</span>
+            <span class="stat-label">LEVEL SCORE</span>
             <span id="stateScore" class="stat-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">TOTAL SCORE</span>
+            <span id="stateTotalScore" class="stat-value">0</span>
           </div>
           <div class="stat">
             <span class="stat-label">TIME</span>

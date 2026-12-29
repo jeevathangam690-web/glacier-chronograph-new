@@ -10,6 +10,7 @@
   const hudHearts = document.getElementById("hudHearts");
   const hudShards = document.getElementById("hudShards");
   const hudScore = document.getElementById("hudScore");
+  const hudTotalScore = document.getElementById("hudTotalScore");
   const chronoFill = document.getElementById("chronoFill");
   const chronoStatus = document.getElementById("chronoStatus");
   const btnMute = document.getElementById("btnMute");
@@ -42,6 +43,7 @@
   const stateMessage = document.getElementById("stateMessage");
   const stateShards = document.getElementById("stateShards");
   const stateScore = document.getElementById("stateScore");
+  const stateTotalScore = document.getElementById("stateTotalScore");
   const stateTime = document.getElementById("stateTime");
   const btnStateAction = document.getElementById("btnStateAction");
 
@@ -79,7 +81,9 @@
   let shake = 0;
   let invulnTimer = 0;
   let hearts = MAX_HEARTS;
-  let score = 0;
+  let levelScore = 0;
+  let totalScore = 0;
+  const LEVEL_CLEAR_BONUS = 500;
   let chronoEnergy = MAX_CHRONO;
   let chronoActive = false;
   let rewindActive = false;
@@ -154,9 +158,10 @@
   function loadLevel(idx, keepHearts = false) {
     levelIndex = idx;
     level = window.LEVELS[idx];
+    levelScore = 0;
     if (!keepHearts) {
       hearts = MAX_HEARTS;
-      score = 0;
+      totalScore = 0;
     }
     chronoEnergy = MAX_CHRONO;
     chronoActive = false;
@@ -250,7 +255,8 @@
     hudLevel.textContent = `${levelIndex + 1} / ${window.LEVELS.length} · ${level.name}`;
     const collected = shards.filter((s) => s.collected).length;
     hudShards.textContent = `${collected} / ${shards.length}`;
-    if (hudScore) hudScore.textContent = String(score);
+    if (hudScore) hudScore.textContent = String(levelScore);
+    if (hudTotalScore) hudTotalScore.textContent = String(totalScore);
 
     let heartsHtml = "";
     for (let i = 0; i < MAX_HEARTS; i++) {
@@ -276,7 +282,8 @@
     stateMessage.textContent = message;
     const collected = shards.filter((s) => s.collected).length;
     stateShards.textContent = `${collected} / ${shards.length}`;
-    if (stateScore) stateScore.textContent = String(score);
+    if (stateScore) stateScore.textContent = String(levelScore);
+    if (stateTotalScore) stateTotalScore.textContent = String(totalScore);
     stateTime.textContent = `${levelTimer.toFixed(1)}s`;
     btnStateAction.textContent = actionLabel;
     stateOverlay.classList.remove("hidden");
@@ -699,7 +706,9 @@
       const sy = sh.y + Math.sin(sh.bob) * 6;
       if (rectOverlap(player.x, player.y, player.w, player.h, sh.x - 14, sy - 14, 28, 28)) {
         sh.collected = true;
-        score += sh.hidden ? 200 : 100;
+        const pts = sh.hidden ? 200 : 100;
+        levelScore += pts;
+        totalScore += pts;
         sound.shard();
         chronoEnergy = Math.min(MAX_CHRONO, chronoEnergy + 20);
         spawnBurst(sh.x, sy, "#4fd9ff", 16, 160);
@@ -710,13 +719,16 @@
     const pt = level.portal;
     if (rectOverlap(player.x, player.y, player.w, player.h, pt.x - 28, pt.y - 20, 56, 95)) {
       sound.portal();
+      levelScore += LEVEL_CLEAR_BONUS;
+      totalScore += LEVEL_CLEAR_BONUS;
+      updateHud();
       spawnBurst(pt.x, pt.y + 30, "#a8e6ff", 24, 220);
       if (levelIndex + 1 < window.LEVELS.length) {
         mode = "levelComplete";
-        showOverlay("REALM CLEARED", level.name, "The Sundial Gate hums to life and opens the next realm.", "NEXT REALM");
+        showOverlay("REALM CLEARED", level.name, `The Sundial Gate hums to life (+${LEVEL_CLEAR_BONUS} completion bonus).`, "NEXT REALM");
       } else {
         mode = "victory";
-        showOverlay("CHRONOGRAPH RESTORED", "All Realms Cleared!", "You mastered time itself and awakened the summit of the Glacier Chronograph.", "PLAY AGAIN");
+        showOverlay("CHRONOGRAPH RESTORED", "All Realms Cleared!", `You mastered time itself (+${LEVEL_CLEAR_BONUS} completion bonus) and finished the Glacier Chronograph!`, "PLAY AGAIN");
       }
     }
 
