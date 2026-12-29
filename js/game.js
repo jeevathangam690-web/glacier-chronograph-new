@@ -90,13 +90,13 @@
   const sound = new window.SoundEngine();
 
   // Constants
-  const GRAVITY = 1480;
-  const MOVE_SPEED = 310;
-  const ACCEL = 2200;
-  const FRICTION = 2000;
-  const JUMP_VEL = -590;
-  const COYOTE_TIME = 0.12;
-  const JUMP_BUFFER = 0.12;
+  const GRAVITY = 1520;
+  const MOVE_SPEED = 335;
+  const ACCEL = 2850;
+  const FRICTION = 2400;
+  const JUMP_VEL = -610;
+  const COYOTE_TIME = 0.14;
+  const JUMP_BUFFER = 0.14;
   const CHRONO_SCALE = 0.22;
   const MAX_HEARTS = 3;
   const MAX_CHRONO = 100;
