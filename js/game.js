@@ -76,7 +76,11 @@
     coyote: 0,
     jumpBuffer: 0,
     onPlatform: null,
-    scarfWave: 0
+    scarfWave: 0,
+    animTime: 0,
+    squashX: 1,
+    squashY: 1,
+    stepPuffTimer: 0
   };
 
   // Input
@@ -407,7 +411,24 @@
       else player.vx -= Math.sign(player.vx) * decel;
     }
 
-    player.scarfWave += dt * (4 + Math.abs(player.vx) * 0.03);
+    const absVx = Math.abs(player.vx);
+    player.scarfWave += dt * (4 + absVx * 0.032);
+    player.animTime += dt * (player.grounded ? (absVx > 15 ? 4.5 + (absVx / MOVE_SPEED) * 8.5 : 2.2) : 3.0);
+
+    // Smoothly recover squash & stretch toward (1, 1)
+    player.squashX += (1 - player.squashX) * Math.min(1, dt * 14);
+    player.squashY += (1 - player.squashY) * Math.min(1, dt * 14);
+
+    // Snow footstep puffs while walking/running on ground
+    if (player.grounded && absVx > 70) {
+      player.stepPuffTimer -= dt;
+      if (player.stepPuffTimer <= 0) {
+        player.stepPuffTimer = absVx > 220 ? 0.14 : 0.24;
+        spawnBurst(player.x + player.w / 2 - player.facing * 6, player.y + player.h, "#e6f8ff", 2, 42);
+      }
+    } else {
+      player.stepPuffTimer = 0.05;
+    }
 
     // Coyote & Jump buffer
     if (player.grounded) {
@@ -424,6 +445,8 @@
       player.coyote = 0;
       player.jumpBuffer = 0;
       player.onPlatform = null;
+      player.squashX = 0.78;
+      player.squashY = 1.26;
       sound.jump();
       spawnBurst(player.x + player.w / 2, player.y + player.h, "#d8f4ff", 7, 90);
     }
@@ -457,7 +480,12 @@
           player.vy = 0;
           player.grounded = true;
           player.onPlatform = p;
-          if (!wasGrounded) sound.land();
+          if (!wasGrounded) {
+            sound.land();
+            player.squashX = 1.24;
+            player.squashY = 0.78;
+            spawnBurst(player.x + player.w / 2, player.y + player.h, "#d8f4ff", 5, 75);
+          }
           if (p.kind === "crumble" && p.crumbleTimer === 0) {
             p.crumbleTimer = 0.01;
           }
@@ -931,42 +959,152 @@
   function drawPlayer() {
     if (invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0) return;
 
+    const absVx = Math.abs(player.vx);
+    const speedRatio = Math.min(1, absVx / MOVE_SPEED);
+    const isMoving = player.grounded && absVx > 15;
+    const isRunning = player.grounded && absVx > 200;
+    const isJumping = !player.grounded && player.vy < 0;
+    const isFalling = !player.grounded && player.vy >= 0;
+
+    // Animation parameters
+    const cycle = player.animTime;
+    const stride = isMoving ? Math.sin(cycle) * (0.45 + speedRatio * 0.55) : 0;
+    const bob = isMoving
+      ? Math.abs(Math.sin(cycle)) * (isRunning ? -4.2 : -2.4)
+      : player.grounded
+        ? Math.sin(cycle) * 1.1
+        : 0;
+    const lean = player.grounded ? (player.facing * speedRatio * 0.16) : (player.facing * 0.08 * (isJumping ? 1 : -0.5));
+
     const cx = player.x + player.w / 2;
-    const cy = player.y + player.h / 2;
+    const footY = player.y + player.h;
 
     ctx.save();
-    ctx.translate(cx, cy);
+    // Anchor at feet so squash & stretch feels grounded
+    ctx.translate(cx, footY);
+    ctx.scale(player.squashX, player.squashY);
+    ctx.translate(0, -22 + bob);
 
-    // Flowing golden scarf
+    // Subtle ground contact shadow
+    if (player.grounded) {
+      ctx.save();
+      ctx.fillStyle = "rgba(6, 16, 30, 0.34)";
+      ctx.beginPath();
+      ctx.ellipse(0, 22 - bob, 13, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.rotate(lean);
+
+    // Flowing golden scarf reacting to movement & air
+    const scarfLift = isFalling ? -10 : isJumping ? 8 : 0;
+    const wave = Math.sin(player.scarfWave) * (4 + speedRatio * 4);
     ctx.fillStyle = "#ffd479";
     ctx.beginPath();
-    ctx.moveTo(-player.facing * 4, -6);
-    const wave = Math.sin(player.scarfWave) * 5;
-    ctx.quadraticCurveTo(-player.facing * 20, -4 + wave, -player.facing * 28, 4 + wave);
-    ctx.lineTo(-player.facing * 24, 10 + wave);
-    ctx.quadraticCurveTo(-player.facing * 14, 4 + wave, -player.facing * 4, 2);
+    ctx.moveTo(-player.facing * 4, -7);
+    ctx.quadraticCurveTo(
+      -player.facing * (18 + speedRatio * 10),
+      -5 + wave + scarfLift * 0.5,
+      -player.facing * (28 + speedRatio * 14),
+      2 + wave + scarfLift
+    );
+    ctx.lineTo(-player.facing * (23 + speedRatio * 12), 8 + wave + scarfLift);
+    ctx.quadraticCurveTo(
+      -player.facing * (13 + speedRatio * 6),
+      2 + wave * 0.6 + scarfLift * 0.4,
+      -player.facing * 4,
+      0
+    );
     ctx.closePath();
     ctx.fill();
 
-    // Cloak body
-    ctx.fillStyle = "#203859";
+    // Articulated legs & boots
+    const drawLeg = (angle, isBack) => {
+      ctx.save();
+      ctx.translate(0, 8);
+      ctx.rotate(angle);
+      ctx.fillStyle = isBack ? "#142640" : "#1c3658";
+      ctx.beginPath();
+      ctx.roundRect(-4, 0, 8, 11, 3);
+      ctx.fill();
+      // Winter boot
+      ctx.fillStyle = isBack ? "#5a3d24" : "#8b5d34";
+      ctx.beginPath();
+      ctx.roundRect(-5 + player.facing * 1.5, 9, 10, 5, 2.5);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const backLegAngle = isJumping ? -0.55 : isFalling ? -0.25 : -stride * 0.85;
+    const frontLegAngle = isJumping ? 0.65 : isFalling ? 0.35 : stride * 0.85;
+    drawLeg(backLegAngle, true);
+    drawLeg(frontLegAngle, false);
+
+    // Back arm
+    const drawArm = (angle, isBack) => {
+      ctx.save();
+      ctx.translate(0, -4);
+      ctx.rotate(angle);
+      ctx.fillStyle = isBack ? "#18304f" : "#274a75";
+      ctx.beginPath();
+      ctx.roundRect(-3.5, 0, 7, 13, 3.5);
+      ctx.fill();
+      // Glove
+      ctx.fillStyle = "#d99e46";
+      ctx.beginPath();
+      ctx.arc(0, 12.5, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const armBackAngle = isJumping ? -0.9 : isFalling ? -1.4 : stride * 0.75;
+    const armFrontAngle = isJumping ? 0.85 : isFalling ? 1.35 : -stride * 0.75;
+    drawArm(armBackAngle, true);
+
+    // Brass Chronograph pack on back
+    ctx.fillStyle = "#b9802c";
     ctx.beginPath();
-    ctx.roundRect(-12, -8, 24, 30, 8);
+    ctx.roundRect(player.facing > 0 ? -15 : 7, -6, 8, 14, 3);
+    ctx.fill();
+    ctx.fillStyle = "#ffe39e";
+    ctx.beginPath();
+    ctx.arc(player.facing > 0 ? -11 : 11, 1, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brass trim
-    ctx.fillStyle = "#ffd479";
-    ctx.fillRect(-10, 6, 20, 3);
+    // Fur-trimmed winter parka torso
+    ctx.fillStyle = "#203b60";
+    ctx.beginPath();
+    ctx.roundRect(-11, -8, 22, 20, 7);
+    ctx.fill();
 
-    // Head / Hood
+    // Brass belt trim
+    ctx.fillStyle = "#ffd479";
+    ctx.fillRect(-10, 5, 20, 3);
+
+    // White fur collar
+    ctx.fillStyle = "#eefaff";
+    ctx.beginPath();
+    ctx.roundRect(-11, -10, 22, 5, 3);
+    ctx.fill();
+
+    // Hood / Head
     ctx.fillStyle = "#dff6ff";
     ctx.beginPath();
-    ctx.arc(0, -13, 10, 0, Math.PI * 2);
+    ctx.arc(0, -15, 10, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing eye visor
+    // Dark face opening + glowing visor eyes
+    ctx.fillStyle = "#102138";
+    ctx.beginPath();
+    ctx.roundRect(player.facing > 0 ? -1 : -8, -19, 9, 8, 3);
+    ctx.fill();
+
     ctx.fillStyle = "#ffd479";
-    ctx.fillRect(player.facing > 0 ? 1 : -8, -16, 7, 4);
+    ctx.fillRect(player.facing > 0 ? 1 : -7, -17, 6, 3.5);
+
+    // Front arm
+    drawArm(armFrontAngle, false);
 
     ctx.restore();
   }
