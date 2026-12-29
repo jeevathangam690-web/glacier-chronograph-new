@@ -124,6 +124,7 @@
   let hearts = MAX_HEARTS;
   let levelScore = 0;
   let totalScore = 0;
+  let totalCrystalsCollected = 0;
   const LEVEL_CLEAR_BONUS = 500;
   let chronoEnergy = MAX_CHRONO;
   let chronoActive = false;
@@ -203,6 +204,7 @@
     if (!keepHearts) {
       hearts = MAX_HEARTS;
       totalScore = 0;
+      totalCrystalsCollected = 0;
     }
     chronoEnergy = MAX_CHRONO;
     chronoActive = false;
@@ -779,6 +781,7 @@
         const pts = sh.hidden ? 200 : 100;
         levelScore += pts;
         totalScore += pts;
+        totalCrystalsCollected++;
         sound.shard();
         chronoEnergy = Math.min(MAX_CHRONO, chronoEnergy + 20);
         spawnBurst(sh.x, sy, "#4fd9ff", 16, 160);
@@ -799,7 +802,14 @@
         showOverlay("REALM CLEARED", level.name, `The Sundial Gate hums to life (+${LEVEL_CLEAR_BONUS} completion bonus). Next realm unlocked!`, "NEXT REALM");
       } else {
         mode = "victory";
-        showOverlay("CHRONOGRAPH RESTORED", "All Realms Cleared!", `You mastered time itself (+${LEVEL_CLEAR_BONUS} completion bonus) and finished the Glacier Chronograph!`, "PLAY AGAIN");
+        const allPossible = window.LEVELS.reduce((sum, lv) => sum + lv.shards.length, 0);
+        showOverlay(
+          "CONGRATULATIONS!",
+          "Adventure Complete!",
+          `You conquered all five realms of the Glacier Chronograph (+${LEVEL_CLEAR_BONUS} bonus).`,
+          "PLAY AGAIN"
+        );
+        stateShards.textContent = `${totalCrystalsCollected} / ${allPossible}`;
       }
     }
 

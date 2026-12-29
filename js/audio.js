@@ -5,6 +5,10 @@
       this.ctx = null;
       this.muted = false;
       this.lastTick = 0;
+      this.musicTimer = null;
+      this.musicStep = 0;
+      // Soft ambient winter pentatonic arpeggio (Hz)
+      this.melody = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 392.0, 440.0, 523.25, 440.0, 392.0];
     }
 
     unlock() {
@@ -17,6 +21,20 @@
       if (this.ctx && this.ctx.state === "suspended") {
         this.ctx.resume().catch(() => {});
       }
+      this.startMusic();
+    }
+
+    startMusic() {
+      if (this.musicTimer || !this.ctx) return;
+      this.musicTimer = setInterval(() => {
+        if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+        const note = this.melody[this.musicStep % this.melody.length];
+        this._tone(note, note * 1.003, 0.9, "sine", 0.025);
+        if (this.musicStep % 4 === 0) {
+          this._tone(note * 0.5, note * 0.5, 1.6, "triangle", 0.018);
+        }
+        this.musicStep++;
+      }, 650);
     }
 
     toggleMute() {
