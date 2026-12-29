@@ -44,6 +44,38 @@
 
   let snowEnabled = true;
   let startingRealm = 0;
+  let unlockedLevel = 0;
+  try {
+    const saved = parseInt(localStorage.getItem("glacier_unlocked_level"), 10);
+    if (!Number.isNaN(saved) && saved >= 0) {
+      unlockedLevel = Math.min(window.LEVELS.length - 1, saved);
+    }
+  } catch (_) {}
+
+  function refreshRealmSelect() {
+    if (!selectRealm) return;
+    Array.from(selectRealm.options).forEach((opt, i) => {
+      const name = window.LEVELS[i] ? window.LEVELS[i].name : opt.textContent;
+      const locked = i > unlockedLevel;
+      opt.disabled = locked;
+      opt.textContent = locked ? `🔒 ${i + 1} · ${name}` : `${i + 1} · ${name}`;
+    });
+    if (startingRealm > unlockedLevel) {
+      startingRealm = unlockedLevel;
+    }
+    selectRealm.value = String(startingRealm);
+  }
+
+  function unlockNextLevel(completedIdx) {
+    const nextIdx = Math.min(window.LEVELS.length - 1, completedIdx + 1);
+    if (nextIdx > unlockedLevel) {
+      unlockedLevel = nextIdx;
+      try {
+        localStorage.setItem("glacier_unlocked_level", String(unlockedLevel));
+      } catch (_) {}
+      refreshRealmSelect();
+    }
+  }
 
   const stateOverlay = document.getElementById("stateOverlay");
   const stateBadge = document.getElementById("stateBadge");
@@ -759,11 +791,12 @@
       sound.portal();
       levelScore += LEVEL_CLEAR_BONUS;
       totalScore += LEVEL_CLEAR_BONUS;
+      unlockNextLevel(levelIndex);
       updateHud();
       spawnBurst(pt.x, pt.y + 30, "#a8e6ff", 24, 220);
       if (levelIndex + 1 < window.LEVELS.length) {
         mode = "levelComplete";
-        showOverlay("REALM CLEARED", level.name, `The Sundial Gate hums to life (+${LEVEL_CLEAR_BONUS} completion bonus).`, "NEXT REALM");
+        showOverlay("REALM CLEARED", level.name, `The Sundial Gate hums to life (+${LEVEL_CLEAR_BONUS} completion bonus). Next realm unlocked!`, "NEXT REALM");
       } else {
         mode = "victory";
         showOverlay("CHRONOGRAPH RESTORED", "All Realms Cleared!", `You mastered time itself (+${LEVEL_CLEAR_BONUS} completion bonus) and finished the Glacier Chronograph!`, "PLAY AGAIN");
@@ -1641,7 +1674,12 @@
   });
 
   selectRealm.addEventListener("change", () => {
-    startingRealm = parseInt(selectRealm.value, 10) || 0;
+    const chosen = parseInt(selectRealm.value, 10) || 0;
+    if (chosen <= unlockedLevel) {
+      startingRealm = chosen;
+    } else {
+      selectRealm.value = String(startingRealm);
+    }
   });
 
   btnExit.addEventListener("click", () => {
@@ -1681,6 +1719,7 @@
   });
 
   // Main loop
+  refreshRealmSelect();
   initSnow();
   loadLevel(0, false);
   let last = performance.now();
