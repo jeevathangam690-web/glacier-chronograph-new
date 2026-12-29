@@ -2,50 +2,47 @@
 // World coordinates are in pixels (baseline floor around y = 520)
 window.LEVELS = [
   {
-    name: "Frostfall Ridge",
-    hint: "Use Shift to slow falling icicles and moving ice platforms.",
-    worldWidth: 2150,
+    name: "Snow Valley",
+    hint: "Collect the glowing crystals and reach the Sundial Exit Gate.",
+    worldWidth: 2050,
     worldHeight: 820,
-    spawn: { x: 110, y: 420 },
-    portal: { x: 1960, y: 318 },
+    spawn: { x: 100, y: 440 },
+    portal: { x: 1890, y: 398 },
     palette: {
-      skyTop: "#091529",
-      skyMid: "#132e4f",
-      skyBottom: "#2a5d82",
-      auroraA: "rgba(92, 235, 224, 0.16)",
-      auroraB: "rgba(138, 180, 255, 0.12)"
+      skyTop: "#0c1d36",
+      skyMid: "#193a61",
+      skyBottom: "#386f94",
+      auroraA: "rgba(110, 238, 232, 0.16)",
+      auroraB: "rgba(170, 210, 255, 0.12)"
     },
     platforms: [
-      { x: 0, y: 500, w: 420, h: 320, kind: "solid" },
-      { x: 490, y: 460, w: 180, h: 30, kind: "solid" },
-      { x: 740, y: 410, w: 150, h: 26, kind: "moving", dx: 0, dy: -90, speed: 1.3 },
-      { x: 960, y: 340, w: 200, h: 28, kind: "crumble" },
-      { x: 1220, y: 420, w: 240, h: 360, kind: "solid" },
-      { x: 1530, y: 380, w: 140, h: 26, kind: "moving", dx: 130, dy: 0, speed: 1.6 },
-      { x: 1820, y: 400, w: 330, h: 420, kind: "solid" }
+      { x: 0, y: 520, w: 460, h: 300, kind: "solid" },
+      { x: 520, y: 490, w: 230, h: 34, kind: "solid" },
+      { x: 810, y: 460, w: 260, h: 360, kind: "solid" },
+      { x: 1130, y: 430, w: 180, h: 28, kind: "moving", dx: 0, dy: -55, speed: 1.0 },
+      { x: 1370, y: 470, w: 250, h: 350, kind: "solid" },
+      { x: 1680, y: 480, w: 370, h: 340, kind: "solid" }
     ],
     spikes: [
-      { x: 1290, y: 404, w: 48 },
-      { x: 1380, y: 404, w: 48 }
+      { x: 920, y: 444, w: 48 },
+      { x: 1470, y: 454, w: 48 }
     ],
     icicles: [
-      { x: 580, y: 90, range: 400 },
-      { x: 1060, y: 70, range: 360 },
-      { x: 1620, y: 80, range: 380 }
+      { x: 635, y: 120, range: 360 },
+      { x: 1520, y: 110, range: 340 }
     ],
     shards: [
-      { x: 310, y: 440 },
-      { x: 580, y: 390 },
-      { x: 815, y: 265 },
-      { x: 1060, y: 270 },
-      { x: 1355, y: 330 },
-      { x: 1660, y: 305 },
-      { x: 1885, y: 335 }
+      { x: 260, y: 465 },
+      { x: 635, y: 430 },
+      { x: 944, y: 365 },
+      { x: 1220, y: 315 },
+      { x: 1494, y: 375 },
+      { x: 1780, y: 420 }
     ],
     ruins: [
-      { x: 180, y: 500, h: 90 },
-      { x: 1340, y: 420, h: 120 },
-      { x: 1960, y: 400, h: 130 }
+      { x: 180, y: 520, h: 80 },
+      { x: 940, y: 460, h: 95 },
+      { x: 1890, y: 480, h: 120 }
     ]
   },
   {
