@@ -4,6 +4,7 @@ window.LEVELS = [
   {
     name: "Snow Valley",
     hint: "Collect the glowing crystals and reach the Sundial Exit Gate.",
+    timeLimit: 90,
     worldWidth: 2050,
     worldHeight: 820,
     spawn: { x: 100, y: 440 },
@@ -48,6 +49,7 @@ window.LEVELS = [
   {
     name: "Frozen Forest",
     hint: "Weave through snowy pines, time the moving ice saws, and cross crumbling pathways.",
+    timeLimit: 105,
     worldWidth: 2460,
     worldHeight: 860,
     spawn: { x: 100, y: 450 },
@@ -116,6 +118,7 @@ window.LEVELS = [
   {
     name: "Ice Mountains",
     hint: "Watch your footing on slippery ice, dodge falling ice blocks, and seek out hidden crystals!",
+    timeLimit: 120,
     worldWidth: 2620,
     worldHeight: 920,
     spawn: { x: 95, y: 610 },
@@ -177,6 +180,7 @@ window.LEVELS = [
   {
     name: "Crystal Cave",
     hint: "Follow the glowing crystals, activate the Crystal Switch to open the Ice Gate, and reach the exit!",
+    timeLimit: 130,
     worldWidth: 2680,
     worldHeight: 900,
     spawn: { x: 95, y: 540 },
@@ -256,6 +260,7 @@ window.LEVELS = [
   {
     name: "Glacier Kingdom",
     hint: "Conquer the final challenge and enter the Royal Sundial Gate at the Frozen Castle!",
+    timeLimit: 140,
     worldWidth: 2880,
     worldHeight: 920,
     spawn: { x: 95, y: 610 },

@@ -18,6 +18,10 @@
           <span id="hudLevel">1 / 3 · Frostfall Ridge</span>
         </div>
         <div class="hud-pill hearts-pill" id="hudHearts" title="Vitality"></div>
+        <div class="hud-pill timer-pill" id="hudTimerPill" title="Remaining Time">
+          <span class="pill-label">TIME</span>
+          <span id="hudTimer">01:30</span>
+        </div>
       </div>
 
       <div class="hud-center">
@@ -45,8 +49,9 @@
           <span class="pill-label">TOTAL</span>
           <span id="hudTotalScore">0</span>
         </div>
+        <button id="btnPause" class="icon-btn" title="Pause (P)" aria-label="Pause Game">⏸</button>
         <button id="btnMute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
-        <button id="btnRestart" class="icon-btn" title="Restart Level (Esc)" aria-label="Restart Level">↻</button>
+        <button id="btnRestart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
       </div>
     </div>
 
@@ -141,6 +146,20 @@
         <h2>Thanks for Playing</h2>
         <p class="subtitle">You can safely close this browser tab, or return to the Glacier Chronograph whenever you're ready.</p>
         <button id="btnReturnMenu" class="primary-btn">RETURN TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">PAUSED</div>
+        <h2>Game Paused</h2>
+        <p class="subtitle">The countdown timer is stopped. Press <kbd>P</kbd> or Resume to continue your adventure.</p>
+        <div class="menu-buttons">
+          <button id="btnResume" class="primary-btn menu-btn">RESUME</button>
+          <button id="btnPauseRestart" class="secondary-btn menu-btn">RESTART LEVEL</button>
+          <button id="btnPauseMenu" class="secondary-btn menu-btn exit-btn">MAIN MENU</button>
+        </div>
       </div>
     </div>
 

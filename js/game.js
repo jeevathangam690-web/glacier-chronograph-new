@@ -11,10 +11,18 @@
   const hudShards = document.getElementById("hudShards");
   const hudScore = document.getElementById("hudScore");
   const hudTotalScore = document.getElementById("hudTotalScore");
+  const hudTimer = document.getElementById("hudTimer");
+  const hudTimerPill = document.getElementById("hudTimerPill");
   const chronoFill = document.getElementById("chronoFill");
   const chronoStatus = document.getElementById("chronoStatus");
+  const btnPause = document.getElementById("btnPause");
   const btnMute = document.getElementById("btnMute");
   const btnRestart = document.getElementById("btnRestart");
+
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  const btnResume = document.getElementById("btnResume");
+  const btnPauseRestart = document.getElementById("btnPauseRestart");
+  const btnPauseMenu = document.getElementById("btnPauseMenu");
 
   const titleOverlay = document.getElementById("titleOverlay");
   const btnPlay = document.getElementById("btnPlay");
@@ -78,6 +86,7 @@
   let timeTrail = [];
   let worldTime = 0;
   let levelTimer = 0;
+  let timeRemaining = 90;
   let shake = 0;
   let invulnTimer = 0;
   let hearts = MAX_HEARTS;
@@ -167,6 +176,7 @@
     chronoActive = false;
     rewindActive = false;
     levelTimer = 0;
+    timeRemaining = level.timeLimit || 90;
     invulnTimer = 0;
     timeTrail = [];
     particles = [];
@@ -257,6 +267,13 @@
     hudShards.textContent = `${collected} / ${shards.length}`;
     if (hudScore) hudScore.textContent = String(levelScore);
     if (hudTotalScore) hudTotalScore.textContent = String(totalScore);
+    if (hudTimer) {
+      const t = Math.max(0, Math.ceil(timeRemaining));
+      const mins = String(Math.floor(t / 60)).padStart(2, "0");
+      const secs = String(t % 60).padStart(2, "0");
+      hudTimer.textContent = `${mins}:${secs}`;
+      if (hudTimerPill) hudTimerPill.classList.toggle("low", t <= 15);
+    }
 
     let heartsHtml = "";
     for (let i = 0; i < MAX_HEARTS; i++) {
@@ -312,7 +329,20 @@
     instructionsOverlay.classList.add("hidden");
     settingsOverlay.classList.add("hidden");
     exitOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
     titleOverlay.classList.remove("hidden");
+  }
+
+  function togglePause() {
+    if (mode === "playing") {
+      mode = "paused";
+      pauseOverlay.classList.remove("hidden");
+      if (btnPause) btnPause.textContent = "▶";
+    } else if (mode === "paused") {
+      mode = "playing";
+      pauseOverlay.classList.add("hidden");
+      if (btnPause) btnPause.textContent = "⏸";
+    }
   }
 
   function damagePlayer() {
@@ -387,6 +417,14 @@
     }
 
     levelTimer += dt;
+    timeRemaining = Math.max(0, timeRemaining - dt);
+    if (timeRemaining <= 0) {
+      sound.hurt();
+      mode = "gameOver";
+      updateHud();
+      showOverlay("TIME EXPIRED", level.name, "The glacier froze over before you reached the gate. Try again!", "RETRY LEVEL");
+      return;
+    }
 
     // Handle Chrono Rewind (hold Q)
     const canRewind = keys.rewind && timeTrail.length > 2 && chronoEnergy > 2;
@@ -1547,7 +1585,8 @@
     if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyE") keys.chrono = true;
     if (code === "KeyQ") keys.rewind = true;
     if (code === "KeyR" && mode === "playing") loadLevel(levelIndex, false);
-    if (code === "Escape" && mode === "playing") showMainMenu();
+    if (code === "KeyP" && (mode === "playing" || mode === "paused")) togglePause();
+    if (code === "Escape" && (mode === "playing" || mode === "paused")) showMainMenu();
   });
 
   window.addEventListener("keyup", (e) => {
@@ -1617,6 +1656,15 @@
     toggleSound.textContent = muted ? "OFF" : "ON";
     toggleSound.classList.toggle("active", !muted);
   });
+  btnPause.addEventListener("click", togglePause);
+  btnResume.addEventListener("click", togglePause);
+  btnPauseRestart.addEventListener("click", () => {
+    pauseOverlay.classList.add("hidden");
+    if (btnPause) btnPause.textContent = "⏸";
+    loadLevel(levelIndex, false);
+    mode = "playing";
+  });
+  btnPauseMenu.addEventListener("click", showMainMenu);
   btnRestart.addEventListener("click", () => {
     if (mode === "playing") loadLevel(levelIndex, false);
   });
