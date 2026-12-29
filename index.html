@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glacier Chronograph</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- In-game HUD -->
+    <div id="hud" class="hidden" aria-hidden="true">
+      <div class="hud-left">
+        <div class="hud-pill level-pill">
+          <span class="pill-label">REALM</span>
+          <span id="hudLevel">1 / 3 · Frostfall Ridge</span>
+        </div>
+        <div class="hud-pill hearts-pill" id="hudHearts" title="Vitality"></div>
+      </div>
+
+      <div class="hud-center">
+        <div class="chrono-meter">
+          <div class="chrono-label">
+            <span>CHRONOGRAPH</span>
+            <span id="chronoStatus">READY</span>
+          </div>
+          <div class="chrono-track">
+            <div id="chronoFill" class="chrono-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill shard-pill" title="Chrono Shards">
+          <span class="shard-icon">✦</span>
+          <span id="hudShards">0 / 0</span>
+        </div>
+        <button id="btnMute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btnRestart" class="icon-btn" title="Restart Level (Esc)" aria-label="Restart Level">↻</button>
+      </div>
+    </div>
+
+    <!-- Bottom control hints during play -->
+    <div id="controlsHint" class="hidden">
+      <span><kbd>A</kbd><kbd>D</kbd> Move</span>
+      <span><kbd>Space</kbd> Jump</span>
+      <span><kbd>Shift</kbd> Slow Time</span>
+      <span><kbd>Q</kbd> Rewind</span>
+      <span><kbd>R</kbd> Restart</span>
+    </div>
+
+    <!-- Title Overlay -->
+    <div id="titleOverlay" class="overlay">
+      <div class="panel">
+        <div class="emblem">
+          <svg viewBox="0 0 80 80" width="64" height="64" aria-hidden="true">
+            <circle cx="40" cy="40" r="34" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-dasharray="6 4"/>
+            <circle cx="40" cy="40" r="24" fill="rgba(165, 228, 255, 0.12)" stroke="#a5e4ff" stroke-width="1.5"/>
+            <path d="M40 18 L40 40 L54 48" fill="none" stroke="#ffd479" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <polygon points="40,10 43,16 37,16" fill="#ffd479"/>
+            <defs>
+              <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffe7a8"/>
+                <stop offset="100%" stop-color="#d4943a"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <h1>GLACIER CHRONOGRAPH</h1>
+        <p class="subtitle">Bend time across frozen ruins. Gather the Chrono Shards and awaken the Sundial Gate.</p>
+        <div class="key-grid">
+          <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Move</div>
+          <div><kbd>W</kbd> / <kbd>Space</kbd> Jump</div>
+          <div><kbd>Shift</kbd> / <kbd>E</kbd> Chrono Slow</div>
+          <div><kbd>Q</kbd> Hold to Rewind</div>
+        </div>
+        <button id="btnPlay" class="primary-btn">PLAY</button>
+      </div>
+    </div>
+
+    <!-- Level Complete / Game Over / Victory Overlay -->
+    <div id="stateOverlay" class="overlay hidden">
+      <div class="panel">
+        <div id="stateBadge" class="badge">REALM CLEARED</div>
+        <h2 id="stateTitle">Frostfall Ridge</h2>
+        <p id="stateMessage" class="subtitle"></p>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="stat-label">SHARDS</span>
+            <span id="stateShards" class="stat-value">0 / 0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">TIME</span>
+            <span id="stateTime" class="stat-value">0.0s</span>
+          </div>
+        </div>
+        <button id="btnStateAction" class="primary-btn">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

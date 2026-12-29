@@ -1,0 +1,923 @@
+// Glacier Chronograph — Core 2D Adventure Engine
+(function () {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // UI elements
+  const hud = document.getElementById("hud");
+  const controlsHint = document.getElementById("controlsHint");
+  const hudLevel = document.getElementById("hudLevel");
+  const hudHearts = document.getElementById("hudHearts");
+  const hudShards = document.getElementById("hudShards");
+  const chronoFill = document.getElementById("chronoFill");
+  const chronoStatus = document.getElementById("chronoStatus");
+  const btnMute = document.getElementById("btnMute");
+  const btnRestart = document.getElementById("btnRestart");
+
+  const titleOverlay = document.getElementById("titleOverlay");
+  const btnPlay = document.getElementById("btnPlay");
+
+  const stateOverlay = document.getElementById("stateOverlay");
+  const stateBadge = document.getElementById("stateBadge");
+  const stateTitle = document.getElementById("stateTitle");
+  const stateMessage = document.getElementById("stateMessage");
+  const stateShards = document.getElementById("stateShards");
+  const stateTime = document.getElementById("stateTime");
+  const btnStateAction = document.getElementById("btnStateAction");
+
+  const sound = new window.SoundEngine();
+
+  // Constants
+  const GRAVITY = 1480;
+  const MOVE_SPEED = 310;
+  const ACCEL = 2200;
+  const FRICTION = 2000;
+  const JUMP_VEL = -590;
+  const COYOTE_TIME = 0.12;
+  const JUMP_BUFFER = 0.12;
+  const CHRONO_SCALE = 0.22;
+  const MAX_HEARTS = 3;
+  const MAX_CHRONO = 100;
+
+  // Game state
+  let mode = "title"; // "title" | "playing" | "levelComplete" | "victory" | "gameOver"
+  let levelIndex = 0;
+  let level = null;
+  let platforms = [];
+  let spikes = [];
+  let icicles = [];
+  let shards = [];
+  let particles = [];
+  let snowflakes = [];
+  let timeTrail = [];
+  let worldTime = 0;
+  let levelTimer = 0;
+  let shake = 0;
+  let invulnTimer = 0;
+  let hearts = MAX_HEARTS;
+  let chronoEnergy = MAX_CHRONO;
+  let chronoActive = false;
+  let rewindActive = false;
+  let trailSampleAccum = 0;
+
+  // Camera
+  const cam = { x: 0, y: 0, w: 1280, h: 720 };
+
+  // Player
+  const player = {
+    x: 0,
+    y: 0,
+    w: 28,
+    h: 44,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    grounded: false,
+    coyote: 0,
+    jumpBuffer: 0,
+    onPlatform: null,
+    scarfWave: 0
+  };
+
+  // Input
+  const keys = {
+    left: false,
+    right: false,
+    jump: false,
+    chrono: false,
+    rewind: false
+  };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cam.w = w;
+    cam.h = h;
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+
+  function initSnow() {
+    snowflakes = [];
+    for (let i = 0; i < 75; i++) {
+      snowflakes.push({
+        x: Math.random() * 2600,
+        y: Math.random() * 900,
+        r: 1 + Math.random() * 2.4,
+        speed: 22 + Math.random() * 48,
+        drift: -15 + Math.random() * 30,
+        alpha: 0.25 + Math.random() * 0.55
+      });
+    }
+  }
+
+  function loadLevel(idx, keepHearts = false) {
+    levelIndex = idx;
+    level = window.LEVELS[idx];
+    if (!keepHearts) hearts = MAX_HEARTS;
+    chronoEnergy = MAX_CHRONO;
+    chronoActive = false;
+    rewindActive = false;
+    levelTimer = 0;
+    invulnTimer = 0;
+    timeTrail = [];
+    particles = [];
+    shake = 0;
+
+    platforms = level.platforms.map((p) => ({
+      ...p,
+      baseX: p.x,
+      baseY: p.y,
+      phase: Math.random() * Math.PI * 2,
+      crumbleTimer: 0,
+      broken: false,
+      respawnTimer: 0,
+      dxFrame: 0,
+      dyFrame: 0
+    }));
+
+    spikes = level.spikes.map((s) => ({ ...s }));
+    icicles = level.icicles.map((ic) => ({
+      ...ic,
+      baseY: ic.y,
+      currY: ic.y,
+      vy: 0,
+      state: "hang", // "hang" | "shake" | "fall" | "wait"
+      timer: 0
+    }));
+    shards = level.shards.map((sh) => ({
+      ...sh,
+      collected: false,
+      bob: Math.random() * Math.PI * 2
+    }));
+
+    player.x = level.spawn.x;
+    player.y = level.spawn.y;
+    player.vx = 0;
+    player.vy = 0;
+    player.facing = 1;
+    player.grounded = false;
+    player.coyote = 0;
+    player.jumpBuffer = 0;
+    player.onPlatform = null;
+
+    cam.x = Math.max(0, player.x - cam.w * 0.35);
+    cam.y = Math.max(0, player.y - cam.h * 0.55);
+
+    updateHud();
+  }
+
+  function spawnBurst(x, y, color, count = 12, speed = 150) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 35 + Math.random() * speed;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 40,
+        r: 2 + Math.random() * 3.5,
+        color,
+        life: 0.4 + Math.random() * 0.4,
+        maxLife: 0.8
+      });
+    }
+  }
+
+  function updateHud() {
+    hudLevel.textContent = `${levelIndex + 1} / ${window.LEVELS.length} · ${level.name}`;
+    const collected = shards.filter((s) => s.collected).length;
+    hudShards.textContent = `${collected} / ${shards.length}`;
+
+    let heartsHtml = "";
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      heartsHtml += `<span class="heart ${i < hearts ? "" : "empty"}">♥</span>`;
+    }
+    hudHearts.innerHTML = heartsHtml;
+
+    chronoFill.style.width = `${Math.max(0, Math.min(100, chronoEnergy))}%`;
+    if (rewindActive) {
+      chronoStatus.textContent = "REWIND";
+    } else if (chronoActive) {
+      chronoStatus.textContent = "SLOWED";
+    } else if (chronoEnergy < 12) {
+      chronoStatus.textContent = "RECHARGING";
+    } else {
+      chronoStatus.textContent = "READY";
+    }
+  }
+
+  function showOverlay(badge, title, message, actionLabel) {
+    stateBadge.textContent = badge;
+    stateTitle.textContent = title;
+    stateMessage.textContent = message;
+    const collected = shards.filter((s) => s.collected).length;
+    stateShards.textContent = `${collected} / ${shards.length}`;
+    stateTime.textContent = `${levelTimer.toFixed(1)}s`;
+    btnStateAction.textContent = actionLabel;
+    stateOverlay.classList.remove("hidden");
+  }
+
+  function startGame() {
+    sound.unlock();
+    titleOverlay.classList.add("hidden");
+    stateOverlay.classList.add("hidden");
+    hud.classList.remove("hidden");
+    hud.setAttribute("aria-hidden", "false");
+    controlsHint.classList.remove("hidden");
+    loadLevel(0, false);
+    mode = "playing";
+  }
+
+  function damagePlayer() {
+    if (invulnTimer > 0 || mode !== "playing") return;
+    hearts--;
+    sound.hurt();
+    shake = 10;
+    invulnTimer = 1.25;
+    spawnBurst(player.x + player.w / 2, player.y + player.h / 2, "#ff7b89", 18, 200);
+
+    if (hearts <= 0) {
+      mode = "gameOver";
+      updateHud();
+      showOverlay("CHRONOGRAPH SHATTERED", level.name, "The glacier claimed your lantern. Try again!", "RETRY LEVEL");
+      return;
+    }
+
+    // Reset player to spawn smoothly
+    player.x = level.spawn.x;
+    player.y = level.spawn.y;
+    player.vx = 0;
+    player.vy = 0;
+    timeTrail = [];
+    updateHud();
+  }
+
+  function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+
+  function update(dt) {
+    worldTime += dt;
+    if (shake > 0) shake = Math.max(0, shake - dt * 28);
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+    // Ambient snow always falls
+    const snowScale = mode === "playing" && chronoActive ? CHRONO_SCALE : 1;
+    for (const s of snowflakes) {
+      s.y += s.speed * dt * snowScale;
+      s.x += s.drift * dt * snowScale;
+      if (s.y > 900) {
+        s.y = -10;
+        s.x = Math.random() * 2600;
+      }
+      if (s.x < -20) s.x = 2600;
+      if (s.x > 2620) s.x = -10;
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 320 * dt;
+    }
+
+    if (mode !== "playing") {
+      // Gentle camera pan on title screen
+      if (mode === "title" && level) {
+        cam.x = (Math.sin(worldTime * 0.14) * 0.5 + 0.5) * Math.max(0, level.worldWidth - cam.w);
+        cam.y = Math.max(0, 120);
+      }
+      return;
+    }
+
+    levelTimer += dt;
+
+    // Handle Chrono Rewind (hold Q)
+    const canRewind = keys.rewind && timeTrail.length > 2 && chronoEnergy > 2;
+    rewindActive = canRewind;
+
+    if (rewindActive) {
+      chronoActive = false;
+      chronoEnergy = Math.max(0, chronoEnergy - dt * 36);
+      const snap = timeTrail.pop();
+      if (snap) {
+        player.x = snap.x;
+        player.y = snap.y;
+        player.vx = snap.vx;
+        player.vy = snap.vy;
+        player.facing = snap.facing;
+      }
+      sound.rewind();
+      if (Math.random() < 0.65) {
+        spawnBurst(player.x + player.w / 2, player.y + player.h / 2, "#ffd479", 1, 60);
+      }
+      updateCamera(dt);
+      updateHud();
+      return;
+    }
+
+    // Handle Chrono Slow (hold Shift or E)
+    const wantsChrono = keys.chrono && chronoEnergy > 2;
+    if (wantsChrono && !chronoActive) {
+      sound.chronoOn();
+    }
+    chronoActive = wantsChrono;
+    if (chronoActive) {
+      chronoEnergy = Math.max(0, chronoEnergy - dt * 28);
+      sound.chronoTick(performance.now());
+    } else {
+      chronoEnergy = Math.min(MAX_CHRONO, chronoEnergy + dt * 22);
+    }
+
+    const envDt = dt * (chronoActive ? CHRONO_SCALE : 1);
+
+    // Update platforms
+    for (const p of platforms) {
+      const oldX = p.x;
+      const oldY = p.y;
+      if (p.kind === "moving") {
+        p.phase += envDt * p.speed;
+        const t = (Math.sin(p.phase) + 1) * 0.5;
+        p.x = p.baseX + (p.dx || 0) * t;
+        p.y = p.baseY + (p.dy || 0) * t;
+      }
+      p.dxFrame = p.x - oldX;
+      p.dyFrame = p.y - oldY;
+
+      if (p.kind === "crumble") {
+        if (p.broken) {
+          p.respawnTimer -= envDt;
+          if (p.respawnTimer <= 0) {
+            p.broken = false;
+            p.crumbleTimer = 0;
+          }
+        } else if (p.crumbleTimer > 0) {
+          p.crumbleTimer += envDt;
+          if (p.crumbleTimer > 0.65) {
+            p.broken = true;
+            p.respawnTimer = 2.6;
+            sound.crack();
+            spawnBurst(p.x + p.w / 2, p.y + p.h / 2, "#a8e6ff", 14, 140);
+          }
+        }
+      }
+    }
+
+    // Carry player with moving platform
+    if (player.onPlatform && !player.onPlatform.broken) {
+      player.x += player.onPlatform.dxFrame;
+      player.y += player.onPlatform.dyFrame;
+    }
+
+    // Player horizontal movement
+    let moveDir = 0;
+    if (keys.left) moveDir -= 1;
+    if (keys.right) moveDir += 1;
+
+    if (moveDir !== 0) {
+      player.facing = moveDir;
+      player.vx += moveDir * ACCEL * dt;
+      if (Math.abs(player.vx) > MOVE_SPEED) {
+        player.vx = moveDir * MOVE_SPEED;
+      }
+    } else {
+      const decel = FRICTION * dt;
+      if (Math.abs(player.vx) <= decel) player.vx = 0;
+      else player.vx -= Math.sign(player.vx) * decel;
+    }
+
+    player.scarfWave += dt * (4 + Math.abs(player.vx) * 0.03);
+
+    // Coyote & Jump buffer
+    if (player.grounded) {
+      player.coyote = COYOTE_TIME;
+    } else {
+      player.coyote = Math.max(0, player.coyote - dt);
+    }
+    if (player.jumpBuffer > 0) {
+      player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+    }
+    if (player.jumpBuffer > 0 && player.coyote > 0) {
+      player.vy = JUMP_VEL;
+      player.grounded = false;
+      player.coyote = 0;
+      player.jumpBuffer = 0;
+      player.onPlatform = null;
+      sound.jump();
+      spawnBurst(player.x + player.w / 2, player.y + player.h, "#d8f4ff", 7, 90);
+    }
+
+    // Gravity
+    player.vy = Math.min(920, player.vy + GRAVITY * dt);
+
+    // Move X + resolve
+    player.x += player.vx * dt;
+    player.x = Math.max(0, Math.min(level.worldWidth - player.w, player.x));
+    for (const p of platforms) {
+      if (p.broken) continue;
+      if (rectOverlap(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+        if (player.vx > 0) player.x = p.x - player.w;
+        else if (player.vx < 0) player.x = p.x + p.w;
+        player.vx = 0;
+      }
+    }
+
+    // Move Y + resolve
+    const wasGrounded = player.grounded;
+    player.grounded = false;
+    player.onPlatform = null;
+    player.y += player.vy * dt;
+
+    for (const p of platforms) {
+      if (p.broken) continue;
+      if (rectOverlap(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+        if (player.vy >= 0 && player.y + player.h - player.vy * dt <= p.y + 18) {
+          player.y = p.y - player.h;
+          player.vy = 0;
+          player.grounded = true;
+          player.onPlatform = p;
+          if (!wasGrounded) sound.land();
+          if (p.kind === "crumble" && p.crumbleTimer === 0) {
+            p.crumbleTimer = 0.01;
+          }
+        } else if (player.vy < 0) {
+          player.y = p.y + p.h;
+          player.vy = 0;
+        }
+      }
+    }
+
+    // Fell out of world
+    if (player.y > level.worldHeight + 120) {
+      damagePlayer();
+    }
+
+    // Spikes
+    for (const s of spikes) {
+      if (rectOverlap(player.x + 4, player.y + 4, player.w - 8, player.h - 4, s.x, s.y, s.w, 16)) {
+        damagePlayer();
+      }
+    }
+
+    // Icicles (affected by Chrono Slow!)
+    for (const ic of icicles) {
+      const distX = Math.abs(player.x + player.w / 2 - ic.x);
+      if (ic.state === "hang") {
+        if (distX < 130 && player.y > ic.currY) {
+          ic.state = "shake";
+          ic.timer = 0.35;
+        }
+      } else if (ic.state === "shake") {
+        ic.timer -= envDt;
+        if (ic.timer <= 0) {
+          ic.state = "fall";
+          ic.vy = 100;
+        }
+      } else if (ic.state === "fall") {
+        ic.vy += 900 * envDt;
+        ic.currY += ic.vy * envDt;
+        if (rectOverlap(player.x + 3, player.y + 3, player.w - 6, player.h - 6, ic.x - 10, ic.currY, 20, 38)) {
+          damagePlayer();
+          ic.state = "wait";
+          ic.timer = 1.6;
+        } else if (ic.currY > ic.baseY + ic.range) {
+          spawnBurst(ic.x, ic.currY + 24, "#b8efff", 8, 100);
+          ic.state = "wait";
+          ic.timer = 1.8;
+        }
+      } else if (ic.state === "wait") {
+        ic.timer -= envDt;
+        if (ic.timer <= 0) {
+          ic.currY = ic.baseY;
+          ic.vy = 0;
+          ic.state = "hang";
+        }
+      }
+    }
+
+    // Shards
+    for (const sh of shards) {
+      if (sh.collected) continue;
+      sh.bob += dt * 3.2;
+      const sy = sh.y + Math.sin(sh.bob) * 6;
+      if (rectOverlap(player.x, player.y, player.w, player.h, sh.x - 14, sy - 14, 28, 28)) {
+        sh.collected = true;
+        sound.shard();
+        chronoEnergy = Math.min(MAX_CHRONO, chronoEnergy + 20);
+        spawnBurst(sh.x, sy, "#ffd479", 14, 150);
+      }
+    }
+
+    // Portal
+    const pt = level.portal;
+    if (rectOverlap(player.x, player.y, player.w, player.h, pt.x - 28, pt.y - 20, 56, 95)) {
+      sound.portal();
+      spawnBurst(pt.x, pt.y + 30, "#a8e6ff", 24, 220);
+      if (levelIndex + 1 < window.LEVELS.length) {
+        mode = "levelComplete";
+        showOverlay("REALM CLEARED", level.name, "The Sundial Gate hums to life and opens the next realm.", "NEXT REALM");
+      } else {
+        mode = "victory";
+        showOverlay("CHRONOGRAPH RESTORED", "All Realms Cleared!", "You mastered time itself and awakened the summit of the Glacier Chronograph.", "PLAY AGAIN");
+      }
+    }
+
+    // Record time-trail snapshot
+    trailSampleAccum += dt;
+    if (trailSampleAccum >= 0.03) {
+      trailSampleAccum = 0;
+      timeTrail.push({
+        x: player.x,
+        y: player.y,
+        vx: player.vx,
+        vy: player.vy,
+        facing: player.facing
+      });
+      if (timeTrail.length > 120) timeTrail.shift();
+    }
+
+    updateCamera(dt);
+    updateHud();
+  }
+
+  function updateCamera(dt) {
+    const targetX = player.x + player.w / 2 - cam.w * 0.42 + player.facing * 50;
+    const targetY = player.y + player.h / 2 - cam.h * 0.56;
+    const maxCamX = Math.max(0, level.worldWidth - cam.w);
+    const maxCamY = Math.max(0, level.worldHeight - cam.h);
+    cam.x += (Math.max(0, Math.min(maxCamX, targetX)) - cam.x) * Math.min(1, dt * 6);
+    cam.y += (Math.max(0, Math.min(maxCamY, targetY)) - cam.y) * Math.min(1, dt * 5);
+  }
+
+  // Rendering
+  function drawBackground() {
+    const pal = level.palette;
+    const g = ctx.createLinearGradient(0, 0, 0, cam.h);
+    g.addColorStop(0, pal.skyTop);
+    g.addColorStop(0.55, pal.skyMid);
+    g.addColorStop(1, pal.skyBottom);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cam.w, cam.h);
+
+    // Subtle stars
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    for (let i = 0; i < 45; i++) {
+      const sx = ((i * 197 + 43) % (cam.w + 80)) - ((cam.x * 0.04) % (cam.w + 80));
+      const sy = (i * 89) % (cam.h * 0.55);
+      const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(worldTime * 0.9 + i));
+      ctx.globalAlpha = twinkle * 0.7;
+      ctx.fillRect(sx < 0 ? sx + cam.w : sx, sy, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+
+    // Aurora ribbons
+    ctx.save();
+    for (let r = 0; r < 2; r++) {
+      ctx.fillStyle = r === 0 ? pal.auroraA : pal.auroraB;
+      ctx.beginPath();
+      const baseY = 110 + r * 55;
+      ctx.moveTo(0, baseY);
+      for (let x = 0; x <= cam.w; x += 60) {
+        const y = baseY + Math.sin(x * 0.004 + worldTime * (0.28 + r * 0.12) + r * 2) * 34;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(cam.w, baseY + 110);
+      ctx.lineTo(0, baseY + 110);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Distant glacier peaks (parallax)
+    drawMountainLayer(0.14, cam.h * 0.68, 170, "#10243f");
+    drawMountainLayer(0.28, cam.h * 0.78, 120, "#1b3a5c");
+  }
+
+  function drawMountainLayer(parallax, baseY, amp, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, cam.h);
+    const step = 140;
+    const offset = -(cam.x * parallax) % step;
+    for (let x = offset - step; x <= cam.w + step * 2; x += step) {
+      const idx = Math.floor((x - offset + cam.x * parallax) / step);
+      const h = amp * (0.55 + 0.45 * Math.abs(Math.sin(idx * 1.7 + parallax * 10)));
+      ctx.lineTo(x, baseY - h);
+      ctx.lineTo(x + step * 0.5, baseY - h * 0.35);
+    }
+    ctx.lineTo(cam.w, cam.h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawWorld() {
+    ctx.save();
+    const sx = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+    const sy = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+    ctx.translate(-Math.floor(cam.x) + sx, -Math.floor(cam.y) + sy);
+
+    // Decorative ancient ruins pillars
+    for (const r of level.ruins || []) {
+      ctx.fillStyle = "rgba(170, 210, 235, 0.14)";
+      ctx.fillRect(r.x - 18, r.y - r.h, 36, r.h);
+      ctx.fillStyle = "rgba(255, 212, 121, 0.22)";
+      ctx.fillRect(r.x - 22, r.y - r.h - 8, 44, 8);
+    }
+
+    // Platforms
+    for (const p of platforms) {
+      if (p.broken) {
+        // Faint ghostly outline where crumbling bridge will reform
+        ctx.strokeStyle = "rgba(168, 230, 255, 0.28)";
+        ctx.setLineDash([6, 6]);
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        ctx.setLineDash([]);
+        continue;
+      }
+
+      const ox = p.crumbleTimer > 0 ? (Math.random() - 0.5) * 4 : 0;
+      const bodyGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + Math.min(p.h, 80));
+      if (p.kind === "moving") {
+        bodyGrad.addColorStop(0, "#4690b8");
+        bodyGrad.addColorStop(1, "#1c405e");
+      } else if (p.kind === "crumble") {
+        bodyGrad.addColorStop(0, "#7ab8d9");
+        bodyGrad.addColorStop(1, "#355d78");
+      } else {
+        bodyGrad.addColorStop(0, "#2c557a");
+        bodyGrad.addColorStop(1, "#102338");
+      }
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(p.x + ox, p.y, p.w, p.h, 6);
+      ctx.fill();
+
+      // Snow / ice cap
+      ctx.fillStyle = p.kind === "moving" ? "#ffd479" : "#d8f4ff";
+      ctx.beginPath();
+      ctx.roundRect(p.x + ox, p.y, p.w, 8, [6, 6, 2, 2]);
+      ctx.fill();
+    }
+
+    // Spikes
+    ctx.fillStyle = "#c8f0ff";
+    for (const s of spikes) {
+      const count = Math.floor(s.w / 16);
+      for (let i = 0; i < count; i++) {
+        const bx = s.x + i * 16;
+        ctx.beginPath();
+        ctx.moveTo(bx, s.y + 16);
+        ctx.lineTo(bx + 8, s.y);
+        ctx.lineTo(bx + 16, s.y + 16);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Icicles
+    for (const ic of icicles) {
+      if (ic.state === "wait") continue;
+      const jx = ic.state === "shake" ? (Math.random() - 0.5) * 4 : 0;
+      const grad = ctx.createLinearGradient(ic.x, ic.currY, ic.x, ic.currY + 38);
+      grad.addColorStop(0, "#e6faff");
+      grad.addColorStop(1, "#66c5eb");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(ic.x - 10 + jx, ic.currY);
+      ctx.lineTo(ic.x + 10 + jx, ic.currY);
+      ctx.lineTo(ic.x + jx, ic.currY + 38);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Chrono Shards
+    for (const sh of shards) {
+      if (sh.collected) continue;
+      const sy = sh.y + Math.sin(sh.bob) * 6;
+      ctx.save();
+      ctx.translate(sh.x, sy);
+      ctx.rotate(worldTime * 1.4 + sh.bob);
+      ctx.fillStyle = "#ffd479";
+      ctx.shadowColor = "rgba(255, 212, 121, 0.85)";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(9, 0);
+      ctx.lineTo(0, 13);
+      ctx.lineTo(-9, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Sundial Portal
+    const pt = level.portal;
+    ctx.save();
+    ctx.translate(pt.x, pt.y + 32);
+    ctx.strokeStyle = "#ffd479";
+    ctx.lineWidth = 4;
+    ctx.shadowColor = "rgba(255, 212, 121, 0.7)";
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+    ctx.arc(0, 0, 38, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.rotate(worldTime * (chronoActive ? 0.25 : 1.1));
+    ctx.strokeStyle = "#a8e6ff";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Rewind / Time Trail
+    if (timeTrail.length > 2) {
+      ctx.save();
+      ctx.strokeStyle = rewindActive ? "rgba(255, 212, 121, 0.8)" : "rgba(168, 230, 255, 0.16)";
+      ctx.lineWidth = rewindActive ? 4 : 2;
+      ctx.beginPath();
+      for (let i = 0; i < timeTrail.length; i += 2) {
+        const t = timeTrail[i];
+        const px = t.x + player.w / 2;
+        const py = t.y + player.h / 2;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Player
+    drawPlayer();
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Snowflakes
+    ctx.fillStyle = "#eef9ff";
+    for (const s of snowflakes) {
+      ctx.globalAlpha = s.alpha;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    if (invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0) return;
+
+    const cx = player.x + player.w / 2;
+    const cy = player.y + player.h / 2;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Flowing golden scarf
+    ctx.fillStyle = "#ffd479";
+    ctx.beginPath();
+    ctx.moveTo(-player.facing * 4, -6);
+    const wave = Math.sin(player.scarfWave) * 5;
+    ctx.quadraticCurveTo(-player.facing * 20, -4 + wave, -player.facing * 28, 4 + wave);
+    ctx.lineTo(-player.facing * 24, 10 + wave);
+    ctx.quadraticCurveTo(-player.facing * 14, 4 + wave, -player.facing * 4, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cloak body
+    ctx.fillStyle = "#203859";
+    ctx.beginPath();
+    ctx.roundRect(-12, -8, 24, 30, 8);
+    ctx.fill();
+
+    // Brass trim
+    ctx.fillStyle = "#ffd479";
+    ctx.fillRect(-10, 6, 20, 3);
+
+    // Head / Hood
+    ctx.fillStyle = "#dff6ff";
+    ctx.beginPath();
+    ctx.arc(0, -13, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing eye visor
+    ctx.fillStyle = "#ffd479";
+    ctx.fillRect(player.facing > 0 ? 1 : -8, -16, 7, 4);
+
+    ctx.restore();
+  }
+
+  function drawChronoOverlay() {
+    if (!chronoActive && !rewindActive) return;
+    ctx.save();
+    const grad = ctx.createRadialGradient(
+      cam.w / 2, cam.h / 2, Math.min(cam.w, cam.h) * 0.25,
+      cam.w / 2, cam.h / 2, Math.max(cam.w, cam.h) * 0.72
+    );
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(1, rewindActive ? "rgba(255, 200, 90, 0.26)" : "rgba(80, 210, 255, 0.24)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cam.w, cam.h);
+
+    // Subtle clockwork ring in center
+    ctx.translate(cam.w / 2, cam.h / 2);
+    ctx.rotate(worldTime * (rewindActive ? -1.4 : 0.25));
+    ctx.strokeStyle = rewindActive ? "rgba(255, 212, 121, 0.22)" : "rgba(168, 230, 255, 0.16)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 16]);
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.min(cam.w, cam.h) * 0.36, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function render() {
+    drawBackground();
+    if (level) drawWorld();
+    drawChronoOverlay();
+  }
+
+  // Input listeners
+  window.addEventListener("keydown", (e) => {
+    const code = e.code;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(code)) {
+      e.preventDefault();
+    }
+    sound.unlock();
+
+    if (code === "ArrowLeft" || code === "KeyA") keys.left = true;
+    if (code === "ArrowRight" || code === "KeyD") keys.right = true;
+    if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+      if (!keys.jump) player.jumpBuffer = JUMP_BUFFER;
+      keys.jump = true;
+    }
+    if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyE") keys.chrono = true;
+    if (code === "KeyQ") keys.rewind = true;
+    if (code === "KeyR" && mode === "playing") loadLevel(levelIndex, false);
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const code = e.code;
+    if (code === "ArrowLeft" || code === "KeyA") keys.left = false;
+    if (code === "ArrowRight" || code === "KeyD") keys.right = false;
+    if (code === "Space" || code === "ArrowUp" || code === "KeyW") keys.jump = false;
+    if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyE") keys.chrono = false;
+    if (code === "KeyQ") keys.rewind = false;
+  });
+
+  btnPlay.addEventListener("click", startGame);
+  btnMute.addEventListener("click", () => {
+    const muted = sound.toggleMute();
+    btnMute.textContent = muted ? "🔇" : "🔊";
+  });
+  btnRestart.addEventListener("click", () => {
+    if (mode === "playing") loadLevel(levelIndex, false);
+  });
+  btnStateAction.addEventListener("click", () => {
+    stateOverlay.classList.add("hidden");
+    if (mode === "levelComplete") {
+      loadLevel(levelIndex + 1, true);
+    } else if (mode === "victory") {
+      loadLevel(0, false);
+    } else {
+      loadLevel(levelIndex, false);
+    }
+    mode = "playing";
+  });
+
+  // Main loop
+  initSnow();
+  loadLevel(0, false);
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
