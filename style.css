@@ -352,6 +352,101 @@ h2 {
   transform: translateY(0);
 }
 
+.menu-panel {
+  max-width: 440px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 13px 24px;
+}
+
+.secondary-btn {
+  border-radius: 999px;
+  border: 1px solid rgba(168, 230, 255, 0.32);
+  background: rgba(20, 44, 76, 0.58);
+  color: var(--ice-bright);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.secondary-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(38, 76, 120, 0.78);
+  border-color: var(--ice);
+}
+
+.exit-btn {
+  border-color: rgba(255, 123, 137, 0.32);
+  color: #ffd0d5;
+}
+
+.exit-btn:hover {
+  background: rgba(110, 38, 52, 0.6);
+  border-color: var(--danger);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 18px 0 26px;
+  text-align: left;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(168, 230, 255, 0.14);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toggle-btn {
+  min-width: 64px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 230, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.toggle-btn.active {
+  background: linear-gradient(135deg, #6be0ff, #3ba4d9);
+  border-color: #a8e6ff;
+  color: #091529;
+}
+
+.realm-select {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(168, 230, 255, 0.3);
+  background: rgba(11, 22, 40, 0.9);
+  color: var(--text-main);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 @media (max-width: 680px) {
   #hud {
     flex-wrap: wrap;

@@ -16,6 +16,24 @@
 
   const titleOverlay = document.getElementById("titleOverlay");
   const btnPlay = document.getElementById("btnPlay");
+  const btnInstructions = document.getElementById("btnInstructions");
+  const btnSettings = document.getElementById("btnSettings");
+  const btnExit = document.getElementById("btnExit");
+
+  const instructionsOverlay = document.getElementById("instructionsOverlay");
+  const btnInstructionsBack = document.getElementById("btnInstructionsBack");
+
+  const settingsOverlay = document.getElementById("settingsOverlay");
+  const btnSettingsBack = document.getElementById("btnSettingsBack");
+  const toggleSound = document.getElementById("toggleSound");
+  const toggleSnow = document.getElementById("toggleSnow");
+  const selectRealm = document.getElementById("selectRealm");
+
+  const exitOverlay = document.getElementById("exitOverlay");
+  const btnReturnMenu = document.getElementById("btnReturnMenu");
+
+  let snowEnabled = true;
+  let startingRealm = 0;
 
   const stateOverlay = document.getElementById("stateOverlay");
   const stateBadge = document.getElementById("stateBadge");
@@ -236,12 +254,27 @@
   function startGame() {
     sound.unlock();
     titleOverlay.classList.add("hidden");
+    instructionsOverlay.classList.add("hidden");
+    settingsOverlay.classList.add("hidden");
+    exitOverlay.classList.add("hidden");
     stateOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     hud.setAttribute("aria-hidden", "false");
     controlsHint.classList.remove("hidden");
-    loadLevel(0, false);
+    loadLevel(startingRealm, false);
     mode = "playing";
+  }
+
+  function showMainMenu() {
+    mode = "title";
+    hud.classList.add("hidden");
+    hud.setAttribute("aria-hidden", "true");
+    controlsHint.classList.add("hidden");
+    stateOverlay.classList.add("hidden");
+    instructionsOverlay.classList.add("hidden");
+    settingsOverlay.classList.add("hidden");
+    exitOverlay.classList.add("hidden");
+    titleOverlay.classList.remove("hidden");
   }
 
   function damagePlayer() {
@@ -934,25 +967,27 @@
     ctx.restore();
 
     // Screen-space multi-depth realistic snowfall
-    for (const s of snowflakes) {
-      ctx.save();
-      ctx.globalAlpha = s.alpha;
-      if (s.layer === 2) {
-        // Soft bokeh glow on foreground flakes
-        const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2);
-        g.addColorStop(0, "rgba(255, 255, 255, 0.95)");
-        g.addColorStop(1, "rgba(200, 240, 255, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r * 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = "#eefaff";
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
+    if (snowEnabled) {
+      for (const s of snowflakes) {
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+        if (s.layer === 2) {
+          // Soft bokeh glow on foreground flakes
+          const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2);
+          g.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+          g.addColorStop(1, "rgba(200, 240, 255, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#eefaff";
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.restore();
     }
   }
 
@@ -1156,6 +1191,7 @@
     if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyE") keys.chrono = true;
     if (code === "KeyQ") keys.rewind = true;
     if (code === "KeyR" && mode === "playing") loadLevel(levelIndex, false);
+    if (code === "Escape" && mode === "playing") showMainMenu();
   });
 
   window.addEventListener("keyup", (e) => {
@@ -1183,9 +1219,47 @@
   });
 
   btnPlay.addEventListener("click", startGame);
+  btnInstructions.addEventListener("click", () => {
+    titleOverlay.classList.add("hidden");
+    instructionsOverlay.classList.remove("hidden");
+  });
+  btnInstructionsBack.addEventListener("click", showMainMenu);
+
+  btnSettings.addEventListener("click", () => {
+    titleOverlay.classList.add("hidden");
+    settingsOverlay.classList.remove("hidden");
+  });
+  btnSettingsBack.addEventListener("click", showMainMenu);
+
+  toggleSound.addEventListener("click", () => {
+    sound.unlock();
+    const muted = sound.toggleMute();
+    toggleSound.textContent = muted ? "OFF" : "ON";
+    toggleSound.classList.toggle("active", !muted);
+    btnMute.textContent = muted ? "🔇" : "🔊";
+  });
+
+  toggleSnow.addEventListener("click", () => {
+    snowEnabled = !snowEnabled;
+    toggleSnow.textContent = snowEnabled ? "ON" : "OFF";
+    toggleSnow.classList.toggle("active", snowEnabled);
+  });
+
+  selectRealm.addEventListener("change", () => {
+    startingRealm = parseInt(selectRealm.value, 10) || 0;
+  });
+
+  btnExit.addEventListener("click", () => {
+    titleOverlay.classList.add("hidden");
+    exitOverlay.classList.remove("hidden");
+  });
+  btnReturnMenu.addEventListener("click", showMainMenu);
+
   btnMute.addEventListener("click", () => {
     const muted = sound.toggleMute();
     btnMute.textContent = muted ? "🔇" : "🔊";
+    toggleSound.textContent = muted ? "OFF" : "ON";
+    toggleSound.classList.toggle("active", !muted);
   });
   btnRestart.addEventListener("click", () => {
     if (mode === "playing") loadLevel(levelIndex, false);

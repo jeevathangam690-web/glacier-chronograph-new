@@ -51,11 +51,11 @@
       <span><kbd>R</kbd> Restart</span>
     </div>
 
-    <!-- Title Overlay -->
+    <!-- Title Overlay (Main Menu) -->
     <div id="titleOverlay" class="overlay">
-      <div class="panel">
+      <div class="panel menu-panel">
         <div class="emblem">
-          <svg viewBox="0 0 80 80" width="64" height="64" aria-hidden="true">
+          <svg viewBox="0 0 80 80" width="70" height="70" aria-hidden="true">
             <circle cx="40" cy="40" r="34" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-dasharray="6 4"/>
             <circle cx="40" cy="40" r="24" fill="rgba(165, 228, 255, 0.12)" stroke="#a5e4ff" stroke-width="1.5"/>
             <path d="M40 18 L40 40 L54 48" fill="none" stroke="#ffd479" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -70,13 +70,67 @@
         </div>
         <h1>GLACIER CHRONOGRAPH</h1>
         <p class="subtitle">Bend time across frozen ruins. Gather the Chrono Shards and awaken the Sundial Gate.</p>
-        <div class="key-grid">
-          <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Move</div>
-          <div><kbd>W</kbd> / <kbd>Space</kbd> Jump</div>
-          <div><kbd>Shift</kbd> / <kbd>E</kbd> Chrono Slow</div>
-          <div><kbd>Q</kbd> Hold to Rewind</div>
+        <div class="menu-buttons">
+          <button id="btnPlay" class="primary-btn menu-btn">PLAY</button>
+          <button id="btnInstructions" class="secondary-btn menu-btn">INSTRUCTIONS</button>
+          <button id="btnSettings" class="secondary-btn menu-btn">SETTINGS</button>
+          <button id="btnExit" class="secondary-btn menu-btn exit-btn">EXIT</button>
         </div>
-        <button id="btnPlay" class="primary-btn">PLAY</button>
+      </div>
+    </div>
+
+    <!-- Instructions Overlay -->
+    <div id="instructionsOverlay" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">HOW TO PLAY</div>
+        <h2>Instructions</h2>
+        <p class="subtitle">Navigate frozen platforms, avoid falling icicles and frost spikes, collect golden Chrono Shards, and reach the Sundial Gate.</p>
+        <div class="key-grid">
+          <div><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> Move</div>
+          <div><kbd>Space</kbd> / <kbd>↑</kbd> Jump</div>
+          <div><kbd>Shift</kbd> / <kbd>E</kbd> Slow Time</div>
+          <div><kbd>Q</kbd> Hold to Rewind</div>
+          <div><kbd>R</kbd> Restart Realm</div>
+          <div><kbd>Esc</kbd> Main Menu</div>
+        </div>
+        <button id="btnInstructionsBack" class="primary-btn">BACK TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Settings Overlay -->
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">PREFERENCES</div>
+        <h2>Settings</h2>
+        <div class="settings-list">
+          <div class="setting-row">
+            <span>Sound Effects</span>
+            <button id="toggleSound" class="toggle-btn active" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Snowfall Effects</span>
+            <button id="toggleSnow" class="toggle-btn active" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Starting Realm</span>
+            <select id="selectRealm" class="realm-select">
+              <option value="0">1 · Frostfall Ridge</option>
+              <option value="1">2 · Pendulum Cavern</option>
+              <option value="2">3 · The Frozen Spire</option>
+            </select>
+          </div>
+        </div>
+        <button id="btnSettingsBack" class="primary-btn">BACK TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Exit Overlay -->
+    <div id="exitOverlay" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">FAREWELL</div>
+        <h2>Thanks for Playing</h2>
+        <p class="subtitle">You can safely close this browser tab, or return to the Glacier Chronograph whenever you're ready.</p>
+        <button id="btnReturnMenu" class="primary-btn">RETURN TO MENU</button>
       </div>
     </div>
 
