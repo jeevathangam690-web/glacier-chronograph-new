@@ -252,5 +252,82 @@ window.LEVELS = [
       { x: 2040, y: 420, h: 42, color: "#c084fc" },
       { x: 2560, y: 400, h: 58, color: "#80ffdb" }
     ]
+  },
+  {
+    name: "Glacier Kingdom",
+    hint: "Conquer the final challenge and enter the Royal Sundial Gate at the Frozen Castle!",
+    worldWidth: 2880,
+    worldHeight: 920,
+    spawn: { x: 95, y: 610 },
+    portal: { x: 2660, y: 158 },
+    specialPortal: true,
+    castle: { x: 2660, y: 240 },
+    palette: {
+      skyTop: "#050b18",
+      skyMid: "#13294b",
+      skyBottom: "#2b587d",
+      auroraA: "rgba(255, 212, 121, 0.16)",
+      auroraB: "rgba(110, 238, 255, 0.18)"
+    },
+    platforms: [
+      { x: 0, y: 680, w: 280, h: 240, kind: "solid" },
+      { x: 350, y: 620, w: 135, h: 26, kind: "solid", slippery: true },
+      { x: 555, y: 550, w: 140, h: 26, kind: "crumble" },
+      { x: 765, y: 495, w: 145, h: 26, kind: "moving", dx: 120, dy: 0, speed: 2.0 },
+      { x: 1060, y: 470, w: 220, h: 450, kind: "solid", slippery: true },
+      { x: 1350, y: 410, w: 135, h: 26, kind: "crumble" },
+      { x: 1555, y: 355, w: 155, h: 26, kind: "solid" },
+      { x: 1780, y: 390, w: 140, h: 26, kind: "moving", dx: 0, dy: -115, speed: 2.1 },
+      { x: 1990, y: 300, w: 210, h: 620, kind: "solid", slippery: true },
+      { x: 2270, y: 260, w: 135, h: 26, kind: "crumble" },
+      { x: 2460, y: 240, w: 420, h: 680, kind: "solid" }
+    ],
+    spikes: [
+      { x: 1140, y: 454, w: 48 },
+      { x: 2070, y: 284, w: 48 }
+    ],
+    icicles: [
+      { x: 418, y: 120, range: 520 },
+      { x: 1418, y: 60, range: 380 },
+      { x: 2338, y: 30, range: 260 }
+    ],
+    movingObstacles: [
+      { x: 825, y: 405, dx: 0, dy: 85, speed: 2.4, r: 16 },
+      { x: 1632, y: 270, dx: 85, dy: 0, speed: 2.4, r: 16 },
+      { x: 2100, y: 205, dx: 95, dy: 0, speed: 2.6, r: 16 }
+    ],
+    fallingBlocks: [
+      { x: 598, y: 120, w: 54, h: 48, range: 440 },
+      { x: 1190, y: 80, w: 56, h: 48, range: 400 },
+      { x: 1820, y: 30, w: 54, h: 48, range: 360 }
+    ],
+    switches: [
+      { id: "royalGate", x: 1632, y: 339 }
+    ],
+    gates: [
+      { id: "royalGate", x: 2515, y: 100, w: 24, h: 140 }
+    ],
+    shards: [
+      { x: 205, y: 615 },
+      { x: 418, y: 545 },
+      { x: 625, y: 480 },
+      { x: 880, y: 400 },
+      { x: 1170, y: 375 },
+      { x: 1418, y: 340, hidden: true },
+      { x: 1632, y: 280 },
+      { x: 1850, y: 180, hidden: true },
+      { x: 2100, y: 215 },
+      { x: 2338, y: 190 },
+      { x: 2580, y: 175 }
+    ],
+    ruins: [
+      { x: 140, y: 680, h: 105 },
+      { x: 1170, y: 470, h: 115 }
+    ],
+    decorCrystals: [
+      { x: 60, y: 680, h: 44, color: "#ffd479" },
+      { x: 2480, y: 240, h: 52, color: "#6ef0ff" },
+      { x: 2820, y: 240, h: 56, color: "#ffd479" }
+    ]
   }
 ];

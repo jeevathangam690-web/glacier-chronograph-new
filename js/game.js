@@ -933,6 +933,47 @@
       ctx.fillRect(r.x - 22, r.y - r.h - 8, 44, 8);
     }
 
+    // Frozen Castle backdrop (Glacier Kingdom)
+    if (level.castle) {
+      const cx = level.castle.x;
+      const cy = level.castle.y;
+      ctx.save();
+      // Main keep
+      const wallGrad = ctx.createLinearGradient(cx, cy - 220, cx, cy);
+      wallGrad.addColorStop(0, "rgba(195, 238, 255, 0.72)");
+      wallGrad.addColorStop(1, "rgba(42, 92, 138, 0.85)");
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(cx - 120, cy - 150, 240, 150);
+
+      // Side towers & central spire
+      const towers = [
+        { x: cx - 125, w: 46, h: 195 },
+        { x: cx + 79, w: 46, h: 195 },
+        { x: cx - 38, w: 76, h: 235 }
+      ];
+      for (const t of towers) {
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(t.x, cy - t.h, t.w, t.h);
+        // Pointed ice roof spire
+        ctx.fillStyle = "#e6faff";
+        ctx.beginPath();
+        ctx.moveTo(t.x - 6, cy - t.h);
+        ctx.lineTo(t.x + t.w / 2, cy - t.h - 68);
+        ctx.lineTo(t.x + t.w + 6, cy - t.h);
+        ctx.closePath();
+        ctx.fill();
+        // Glowing arched window
+        ctx.fillStyle = "#ffd479";
+        ctx.beginPath();
+        ctx.arc(t.x + t.w / 2, cy - t.h + 44, 7, Math.PI, 0);
+        ctx.lineTo(t.x + t.w / 2 + 7, cy - t.h + 62);
+        ctx.lineTo(t.x + t.w / 2 - 7, cy - t.h + 62);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Snowy pine trees (Frozen Forest & any level with trees)
     for (const tr of level.trees || []) {
       const s = tr.s || 1;
@@ -1167,10 +1208,28 @@
       ctx.restore();
     }
 
-    // Sundial Portal
+    // Sundial Portal (Special Royal Exit Gate on final level)
     const pt = level.portal;
     ctx.save();
     ctx.translate(pt.x, pt.y + 32);
+    if (level.specialPortal) {
+      const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 74);
+      aura.addColorStop(0, "rgba(255, 232, 155, 0.45)");
+      aura.addColorStop(0.55, "rgba(110, 232, 255, 0.22)");
+      aura.addColorStop(1, "rgba(110, 232, 255, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 74, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#ffe39e";
+      ctx.lineWidth = 5;
+      ctx.shadowColor = "rgba(255, 212, 121, 0.9)";
+      ctx.shadowBlur = 28;
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.strokeStyle = "#ffd479";
     ctx.lineWidth = 4;
     ctx.shadowColor = "rgba(255, 212, 121, 0.7)";
