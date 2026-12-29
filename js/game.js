@@ -9,6 +9,7 @@
   const hudLevel = document.getElementById("hudLevel");
   const hudHearts = document.getElementById("hudHearts");
   const hudShards = document.getElementById("hudShards");
+  const hudScore = document.getElementById("hudScore");
   const chronoFill = document.getElementById("chronoFill");
   const chronoStatus = document.getElementById("chronoStatus");
   const btnMute = document.getElementById("btnMute");
@@ -40,6 +41,7 @@
   const stateTitle = document.getElementById("stateTitle");
   const stateMessage = document.getElementById("stateMessage");
   const stateShards = document.getElementById("stateShards");
+  const stateScore = document.getElementById("stateScore");
   const stateTime = document.getElementById("stateTime");
   const btnStateAction = document.getElementById("btnStateAction");
 
@@ -77,6 +79,7 @@
   let shake = 0;
   let invulnTimer = 0;
   let hearts = MAX_HEARTS;
+  let score = 0;
   let chronoEnergy = MAX_CHRONO;
   let chronoActive = false;
   let rewindActive = false;
@@ -151,7 +154,10 @@
   function loadLevel(idx, keepHearts = false) {
     levelIndex = idx;
     level = window.LEVELS[idx];
-    if (!keepHearts) hearts = MAX_HEARTS;
+    if (!keepHearts) {
+      hearts = MAX_HEARTS;
+      score = 0;
+    }
     chronoEnergy = MAX_CHRONO;
     chronoActive = false;
     rewindActive = false;
@@ -244,6 +250,7 @@
     hudLevel.textContent = `${levelIndex + 1} / ${window.LEVELS.length} · ${level.name}`;
     const collected = shards.filter((s) => s.collected).length;
     hudShards.textContent = `${collected} / ${shards.length}`;
+    if (hudScore) hudScore.textContent = String(score);
 
     let heartsHtml = "";
     for (let i = 0; i < MAX_HEARTS; i++) {
@@ -269,6 +276,7 @@
     stateMessage.textContent = message;
     const collected = shards.filter((s) => s.collected).length;
     stateShards.textContent = `${collected} / ${shards.length}`;
+    if (stateScore) stateScore.textContent = String(score);
     stateTime.textContent = `${levelTimer.toFixed(1)}s`;
     btnStateAction.textContent = actionLabel;
     stateOverlay.classList.remove("hidden");
@@ -691,9 +699,10 @@
       const sy = sh.y + Math.sin(sh.bob) * 6;
       if (rectOverlap(player.x, player.y, player.w, player.h, sh.x - 14, sy - 14, 28, 28)) {
         sh.collected = true;
+        score += sh.hidden ? 200 : 100;
         sound.shard();
         chronoEnergy = Math.min(MAX_CHRONO, chronoEnergy + 20);
-        spawnBurst(sh.x, sy, "#ffd479", 14, 150);
+        spawnBurst(sh.x, sy, "#4fd9ff", 16, 160);
       }
     }
 
@@ -1195,14 +1204,22 @@
       ctx.globalAlpha = alpha;
       ctx.translate(sh.x, sy);
       ctx.rotate(worldTime * 1.4 + sh.bob);
-      ctx.fillStyle = sh.hidden ? "#9ff3ff" : "#ffd479";
-      ctx.shadowColor = sh.hidden ? "rgba(159, 243, 255, 0.85)" : "rgba(255, 212, 121, 0.85)";
-      ctx.shadowBlur = 14;
+      ctx.fillStyle = sh.hidden ? "#9ff3ff" : "#4fd9ff";
+      ctx.shadowColor = "rgba(79, 217, 255, 0.95)";
+      ctx.shadowBlur = 18;
       ctx.beginPath();
-      ctx.moveTo(0, -13);
-      ctx.lineTo(9, 0);
-      ctx.lineTo(0, 13);
-      ctx.lineTo(-9, 0);
+      ctx.moveTo(0, -14);
+      ctx.lineTo(9.5, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-9.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#e6fbff";
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(4, 0);
+      ctx.lineTo(0, 7);
+      ctx.lineTo(-4, 0);
       ctx.closePath();
       ctx.fill();
       ctx.restore();

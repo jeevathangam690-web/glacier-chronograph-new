@@ -33,9 +33,13 @@
       </div>
 
       <div class="hud-right">
-        <div class="hud-pill shard-pill" title="Chrono Shards">
-          <span class="shard-icon">✦</span>
+        <div class="hud-pill shard-pill" title="Blue Crystals">
+          <span class="shard-icon">◆</span>
           <span id="hudShards">0 / 0</span>
+        </div>
+        <div class="hud-pill score-pill" title="Score">
+          <span class="pill-label">PTS</span>
+          <span id="hudScore">0</span>
         </div>
         <button id="btnMute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
         <button id="btnRestart" class="icon-btn" title="Restart Level (Esc)" aria-label="Restart Level">↻</button>
@@ -144,8 +148,12 @@
         <p id="stateMessage" class="subtitle"></p>
         <div class="stats-row">
           <div class="stat">
-            <span class="stat-label">SHARDS</span>
+            <span class="stat-label">CRYSTALS</span>
             <span id="stateShards" class="stat-value">0 / 0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">SCORE</span>
+            <span id="stateScore" class="stat-value">0</span>
           </div>
           <div class="stat">
             <span class="stat-label">TIME</span>

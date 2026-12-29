@@ -111,12 +111,17 @@ canvas#gameCanvas {
 }
 
 .shard-pill {
-  color: var(--gold);
+  color: #7ee8ff;
 }
 
 .shard-icon {
-  font-size: 15px;
-  text-shadow: 0 0 10px rgba(255, 212, 121, 0.7);
+  font-size: 14px;
+  color: #4fd9ff;
+  text-shadow: 0 0 12px rgba(79, 217, 255, 0.9);
+}
+
+.score-pill {
+  color: var(--gold);
 }
 
 .chrono-meter {
