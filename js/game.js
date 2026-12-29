@@ -1162,9 +1162,24 @@
     const code = e.code;
     if (code === "ArrowLeft" || code === "KeyA") keys.left = false;
     if (code === "ArrowRight" || code === "KeyD") keys.right = false;
-    if (code === "Space" || code === "ArrowUp" || code === "KeyW") keys.jump = false;
+    if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+      keys.jump = false;
+      // Variable jump height for smoother short hops
+      if (player.vy < -220) {
+        player.vy *= 0.55;
+      }
+    }
     if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyE") keys.chrono = false;
     if (code === "KeyQ") keys.rewind = false;
+  });
+
+  // Prevent stuck movement keys if the window loses focus
+  window.addEventListener("blur", () => {
+    keys.left = false;
+    keys.right = false;
+    keys.jump = false;
+    keys.chrono = false;
+    keys.rewind = false;
   });
 
   btnPlay.addEventListener("click", startGame);
