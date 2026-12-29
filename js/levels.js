@@ -46,57 +46,71 @@ window.LEVELS = [
     ]
   },
   {
-    name: "Pendulum Cavern",
-    hint: "Slow time over crumbling bridges and press Q to rewind mistakes.",
-    worldWidth: 2380,
+    name: "Frozen Forest",
+    hint: "Weave through snowy pines, time the moving ice saws, and cross crumbling pathways.",
+    worldWidth: 2460,
     worldHeight: 860,
     spawn: { x: 100, y: 450 },
-    portal: { x: 2180, y: 218 },
+    portal: { x: 2290, y: 238 },
     palette: {
-      skyTop: "#0a1324",
-      skyMid: "#192d4a",
-      skyBottom: "#264e6e",
-      auroraA: "rgba(114, 214, 255, 0.14)",
-      auroraB: "rgba(255, 212, 121, 0.08)"
+      skyTop: "#081628",
+      skyMid: "#13304d",
+      skyBottom: "#25546e",
+      auroraA: "rgba(92, 232, 198, 0.17)",
+      auroraB: "rgba(130, 196, 255, 0.11)"
     },
     platforms: [
       { x: 0, y: 520, w: 300, h: 340, kind: "solid" },
-      { x: 370, y: 480, w: 130, h: 26, kind: "crumble" },
-      { x: 560, y: 430, w: 130, h: 26, kind: "crumble" },
-      { x: 750, y: 390, w: 220, h: 420, kind: "solid" },
-      { x: 1040, y: 350, w: 140, h: 26, kind: "moving", dx: 120, dy: -60, speed: 1.8 },
-      { x: 1330, y: 320, w: 160, h: 26, kind: "crumble" },
-      { x: 1550, y: 390, w: 220, h: 420, kind: "solid" },
-      { x: 1830, y: 340, w: 130, h: 26, kind: "moving", dx: 0, dy: -120, speed: 1.9 },
-      { x: 2040, y: 300, w: 340, h: 520, kind: "solid" }
+      { x: 370, y: 480, w: 145, h: 26, kind: "crumble" },
+      { x: 575, y: 430, w: 150, h: 26, kind: "moving", dx: 110, dy: 0, speed: 1.7 },
+      { x: 850, y: 420, w: 230, h: 440, kind: "solid" },
+      { x: 1145, y: 370, w: 135, h: 26, kind: "crumble" },
+      { x: 1345, y: 330, w: 145, h: 26, kind: "moving", dx: 0, dy: -95, speed: 1.9 },
+      { x: 1560, y: 380, w: 220, h: 480, kind: "solid" },
+      { x: 1845, y: 335, w: 130, h: 26, kind: "crumble" },
+      { x: 2040, y: 320, w: 120, h: 26, kind: "moving", dx: 60, dy: -55, speed: 1.8 },
+      { x: 2180, y: 320, w: 280, h: 540, kind: "solid" }
     ],
     spikes: [
-      { x: 820, y: 374, w: 60 },
-      { x: 1610, y: 374, w: 48 },
-      { x: 1690, y: 374, w: 48 }
+      { x: 930, y: 404, w: 48 },
+      { x: 1620, y: 364, w: 48 },
+      { x: 1700, y: 364, w: 48 }
     ],
     icicles: [
-      { x: 435, y: 80, range: 440 },
-      { x: 625, y: 60, range: 420 },
-      { x: 1120, y: 50, range: 360 },
-      { x: 1410, y: 50, range: 360 },
-      { x: 1895, y: 40, range: 380 }
+      { x: 442, y: 90, range: 430 },
+      { x: 1212, y: 70, range: 360 },
+      { x: 1910, y: 60, range: 340 }
+    ],
+    movingObstacles: [
+      { x: 640, y: 350, dx: 0, dy: 90, speed: 2.2, r: 16 },
+      { x: 1000, y: 340, dx: 90, dy: 0, speed: 2.0, r: 16 },
+      { x: 1415, y: 260, dx: 85, dy: 0, speed: 2.4, r: 16 },
+      { x: 1675, y: 290, dx: 0, dy: 75, speed: 2.3, r: 16 }
     ],
     shards: [
-      { x: 220, y: 455 },
-      { x: 435, y: 410 },
-      { x: 625, y: 360 },
-      { x: 860, y: 300 },
-      { x: 1170, y: 245 },
-      { x: 1410, y: 245 },
-      { x: 1660, y: 305 },
-      { x: 1895, y: 170 }
+      { x: 210, y: 455 },
+      { x: 442, y: 410 },
+      { x: 690, y: 340 },
+      { x: 955, y: 300 },
+      { x: 1212, y: 295 },
+      { x: 1417, y: 175 },
+      { x: 1670, y: 290 },
+      { x: 1910, y: 260 },
+      { x: 2120, y: 205 }
     ],
     ruins: [
-      { x: 150, y: 520, h: 100 },
-      { x: 850, y: 390, h: 130 },
-      { x: 1660, y: 390, h: 110 },
-      { x: 2180, y: 300, h: 140 }
+      { x: 150, y: 520, h: 95 },
+      { x: 2290, y: 320, h: 125 }
+    ],
+    trees: [
+      { x: 60, y: 520, h: 110, s: 1.0 },
+      { x: 235, y: 520, h: 85, s: 0.85 },
+      { x: 885, y: 420, h: 125, s: 1.1 },
+      { x: 1040, y: 420, h: 95, s: 0.9 },
+      { x: 1585, y: 380, h: 115, s: 1.0 },
+      { x: 1745, y: 380, h: 90, s: 0.85 },
+      { x: 2215, y: 320, h: 105, s: 0.95 },
+      { x: 2395, y: 320, h: 130, s: 1.15 }
     ]
   },
   {

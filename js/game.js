@@ -64,6 +64,7 @@
   let platforms = [];
   let spikes = [];
   let icicles = [];
+  let movingObstacles = [];
   let shards = [];
   let particles = [];
   let snowflakes = [];
@@ -177,6 +178,15 @@
       vy: 0,
       state: "hang", // "hang" | "shake" | "fall" | "wait"
       timer: 0
+    }));
+    movingObstacles = (level.movingObstacles || []).map((mo) => ({
+      ...mo,
+      baseX: mo.x,
+      baseY: mo.y,
+      currX: mo.x,
+      currY: mo.y,
+      phase: Math.random() * Math.PI * 2,
+      spin: 0
     }));
     shards = level.shards.map((sh) => ({
       ...sh,
@@ -577,6 +587,20 @@
       }
     }
 
+    // Moving obstacles (spinning ice blades affected by Chrono Slow)
+    for (const mo of movingObstacles) {
+      mo.phase += envDt * mo.speed;
+      mo.spin += envDt * 6;
+      mo.currX = mo.baseX + Math.cos(mo.phase) * (mo.dx || 0);
+      mo.currY = mo.baseY + Math.sin(mo.phase) * (mo.dy || 0);
+      const px = player.x + player.w / 2;
+      const py = player.y + player.h / 2;
+      const dist = Math.hypot(px - mo.currX, py - mo.currY);
+      if (dist < mo.r + 12) {
+        damagePlayer();
+      }
+    }
+
     // Shards
     for (const sh of shards) {
       if (sh.collected) continue;
@@ -826,6 +850,42 @@
       ctx.fillRect(r.x - 22, r.y - r.h - 8, 44, 8);
     }
 
+    // Snowy pine trees (Frozen Forest & any level with trees)
+    for (const tr of level.trees || []) {
+      const s = tr.s || 1;
+      const trunkW = 12 * s;
+      const trunkH = 26 * s;
+      ctx.fillStyle = "#3a2c26";
+      ctx.fillRect(tr.x - trunkW / 2, tr.y - trunkH, trunkW, trunkH);
+
+      // Layered pine boughs with snow caps
+      for (let tier = 0; tier < 3; tier++) {
+        const tierY = tr.y - trunkH - tier * 24 * s;
+        const halfW = (34 - tier * 8) * s;
+        const boughH = 38 * s;
+
+        ctx.fillStyle = tier === 0 ? "#123447" : tier === 1 ? "#174359" : "#1d526c";
+        ctx.beginPath();
+        ctx.moveTo(tr.x, tierY - boughH);
+        ctx.lineTo(tr.x + halfW, tierY);
+        ctx.lineTo(tr.x - halfW, tierY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Snow blanket on top of each pine tier
+        ctx.fillStyle = "#e8f8ff";
+        ctx.beginPath();
+        ctx.moveTo(tr.x, tierY - boughH);
+        ctx.lineTo(tr.x + halfW * 0.56, tierY - boughH * 0.44);
+        ctx.lineTo(tr.x + halfW * 0.2, tierY - boughH * 0.54);
+        ctx.lineTo(tr.x, tierY - boughH * 0.36);
+        ctx.lineTo(tr.x - halfW * 0.22, tierY - boughH * 0.54);
+        ctx.lineTo(tr.x - halfW * 0.56, tierY - boughH * 0.44);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
     // Platforms
     for (const p of platforms) {
       if (p.broken) {
@@ -890,6 +950,33 @@
       ctx.lineTo(ic.x + jx, ic.currY + 38);
       ctx.closePath();
       ctx.fill();
+    }
+
+    // Moving spinning ice obstacles
+    for (const mo of movingObstacles) {
+      ctx.save();
+      ctx.translate(mo.currX, mo.currY);
+      ctx.rotate(mo.spin);
+      ctx.fillStyle = "#7dd9f5";
+      ctx.shadowColor = "rgba(125, 217, 245, 0.65)";
+      ctx.shadowBlur = 12;
+      const spikesCount = 8;
+      ctx.beginPath();
+      for (let i = 0; i < spikesCount * 2; i++) {
+        const ang = (i * Math.PI) / spikesCount;
+        const rad = i % 2 === 0 ? mo.r : mo.r * 0.52;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#eefaff";
+      ctx.beginPath();
+      ctx.arc(0, 0, mo.r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // Chrono Shards
