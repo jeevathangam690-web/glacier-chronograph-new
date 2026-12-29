@@ -104,14 +104,20 @@
 
   function initSnow() {
     snowflakes = [];
-    for (let i = 0; i < 75; i++) {
+    // Multi-depth realistic snowfall: far mist, mid flakes, near soft bokeh
+    for (let i = 0; i < 160; i++) {
+      const layer = i < 65 ? 0 : i < 130 ? 1 : 2;
+      const r = layer === 0 ? 0.9 + Math.random() * 1.1 : layer === 1 ? 1.6 + Math.random() * 1.8 : 3.0 + Math.random() * 2.8;
       snowflakes.push({
-        x: Math.random() * 2600,
-        y: Math.random() * 900,
-        r: 1 + Math.random() * 2.4,
-        speed: 22 + Math.random() * 48,
-        drift: -15 + Math.random() * 30,
-        alpha: 0.25 + Math.random() * 0.55
+        x: Math.random() * 2800,
+        y: Math.random() * 960,
+        r,
+        layer,
+        speed: layer === 0 ? 18 + Math.random() * 18 : layer === 1 ? 38 + Math.random() * 34 : 68 + Math.random() * 48,
+        drift: layer === 0 ? -6 + Math.random() * 12 : layer === 1 ? -14 + Math.random() * 28 : -22 + Math.random() * 44,
+        phase: Math.random() * Math.PI * 2,
+        sway: 10 + Math.random() * 24,
+        alpha: layer === 0 ? 0.18 + Math.random() * 0.25 : layer === 1 ? 0.35 + Math.random() * 0.4 : 0.22 + Math.random() * 0.28
       });
     }
   }
@@ -267,17 +273,20 @@
     if (shake > 0) shake = Math.max(0, shake - dt * 28);
     if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
 
-    // Ambient snow always falls
+    // Ambient realistic snowfall with gentle wind gusts and sinusoidal sway
     const snowScale = mode === "playing" && chronoActive ? CHRONO_SCALE : 1;
+    const windGust = Math.sin(worldTime * 0.32) * 26 + Math.sin(worldTime * 0.87) * 10;
     for (const s of snowflakes) {
+      const layerFactor = s.layer === 0 ? 0.45 : s.layer === 1 ? 0.85 : 1.25;
+      s.phase += dt * (1.2 + s.layer * 0.4) * snowScale;
       s.y += s.speed * dt * snowScale;
-      s.x += s.drift * dt * snowScale;
-      if (s.y > 900) {
-        s.y = -10;
-        s.x = Math.random() * 2600;
+      s.x += (s.drift + windGust * layerFactor + Math.sin(s.phase) * s.sway) * dt * snowScale;
+      if (s.y > cam.h + 40) {
+        s.y = -20;
+        s.x = Math.random() * (cam.w + 300) - 150;
       }
-      if (s.x < -20) s.x = 2600;
-      if (s.x > 2620) s.x = -10;
+      if (s.x < -180) s.x = cam.w + 120;
+      if (s.x > cam.w + 180) s.x = -120;
     }
 
     // Particles
@@ -582,44 +591,164 @@
     }
     ctx.globalAlpha = 1;
 
+    // Moon with icy winter halo
+    const moonX = cam.w * 0.78 - cam.x * 0.02;
+    const moonY = cam.h * 0.2;
+    const halo = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 165);
+    halo.addColorStop(0, "rgba(235, 249, 255, 0.55)");
+    halo.addColorStop(0.28, "rgba(150, 220, 255, 0.22)");
+    halo.addColorStop(0.6, "rgba(110, 190, 240, 0.06)");
+    halo.addColorStop(1, "rgba(110, 190, 240, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 165, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#eefaff";
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 34, 0, Math.PI * 2);
+    ctx.fill();
+
     // Aurora ribbons
     ctx.save();
     for (let r = 0; r < 2; r++) {
       ctx.fillStyle = r === 0 ? pal.auroraA : pal.auroraB;
       ctx.beginPath();
-      const baseY = 110 + r * 55;
+      const baseY = 95 + r * 52;
       ctx.moveTo(0, baseY);
       for (let x = 0; x <= cam.w; x += 60) {
         const y = baseY + Math.sin(x * 0.004 + worldTime * (0.28 + r * 0.12) + r * 2) * 34;
         ctx.lineTo(x, y);
       }
-      ctx.lineTo(cam.w, baseY + 110);
-      ctx.lineTo(0, baseY + 110);
+      ctx.lineTo(cam.w, baseY + 115);
+      ctx.lineTo(0, baseY + 115);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
 
-    // Distant glacier peaks (parallax)
-    drawMountainLayer(0.14, cam.h * 0.68, 170, "#10243f");
-    drawMountainLayer(0.28, cam.h * 0.78, 120, "#1b3a5c");
+    // Multi-layer snowy mountain ranges with lit snow caps
+    drawSnowyMountainLayer(0.08, cam.h * 0.62, 220, "#102845", "#c8ebff", 0.35);
+    drawSnowyMountainLayer(0.18, cam.h * 0.70, 175, "#153459", "#dcf4ff", 0.55);
+    drawSnowyMountainLayer(0.30, cam.h * 0.77, 125, "#1c436b", "#eefaff", 0.72);
+
+    // Distant ice cave archways tucked along the lower ridge
+    drawIceCaveSilhouettes();
+
+    // Reflective frozen lake at the glacier basin
+    const lakeY = cam.h * 0.81;
+    const lakeGrad = ctx.createLinearGradient(0, lakeY, 0, cam.h);
+    lakeGrad.addColorStop(0, "rgba(130, 212, 245, 0.52)");
+    lakeGrad.addColorStop(0.28, "rgba(52, 122, 168, 0.68)");
+    lakeGrad.addColorStop(1, "rgba(14, 38, 66, 0.92)");
+    ctx.fillStyle = lakeGrad;
+    ctx.fillRect(0, lakeY, cam.w, cam.h - lakeY);
+
+    // Shimmering horizon frost line
+    ctx.fillStyle = "rgba(230, 250, 255, 0.55)";
+    ctx.fillRect(0, lakeY, cam.w, 2);
+
+    // Moon & aurora reflection ripples on frozen lake
+    ctx.save();
+    for (let i = 0; i < 14; i++) {
+      const ry = lakeY + 8 + i * 9;
+      const rw = Math.max(12, 92 - i * 4.5 + Math.sin(worldTime * 1.4 + i) * 14);
+      ctx.fillStyle = `rgba(220, 248, 255, ${0.22 - i * 0.012})`;
+      ctx.fillRect(moonX - rw / 2, ry, rw, 2);
+    }
+    ctx.restore();
+
+    // Subtle diagonal ice cracks / specular sheen on the lake
+    ctx.strokeStyle = "rgba(210, 245, 255, 0.16)";
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 5; i++) {
+      const cx = ((i * 340 - cam.x * 0.35) % (cam.w + 340));
+      const drawX = cx < -100 ? cx + cam.w + 340 : cx;
+      ctx.beginPath();
+      ctx.moveTo(drawX, lakeY + 6);
+      ctx.lineTo(drawX + 42, lakeY + 28);
+      ctx.lineTo(drawX + 18, lakeY + 56);
+      ctx.stroke();
+    }
   }
 
-  function drawMountainLayer(parallax, baseY, amp, color) {
-    ctx.fillStyle = color;
+  function drawSnowyMountainLayer(parallax, baseY, amp, rockColor, snowColor, snowAlpha) {
+    const step = 150;
+    const offset = -(cam.x * parallax) % step;
+    // Main mountain body
+    ctx.fillStyle = rockColor;
     ctx.beginPath();
     ctx.moveTo(0, cam.h);
-    const step = 140;
-    const offset = -(cam.x * parallax) % step;
+    const peaks = [];
     for (let x = offset - step; x <= cam.w + step * 2; x += step) {
       const idx = Math.floor((x - offset + cam.x * parallax) / step);
-      const h = amp * (0.55 + 0.45 * Math.abs(Math.sin(idx * 1.7 + parallax * 10)));
-      ctx.lineTo(x, baseY - h);
-      ctx.lineTo(x + step * 0.5, baseY - h * 0.35);
+      const h = amp * (0.48 + 0.52 * Math.abs(Math.sin(idx * 1.7 + parallax * 11)));
+      const px = x;
+      const py = baseY - h;
+      peaks.push({ x: px, y: py, nextX: x + step * 0.5, nextY: baseY - h * 0.36 });
+      ctx.lineTo(px, py);
+      ctx.lineTo(x + step * 0.5, baseY - h * 0.36);
     }
     ctx.lineTo(cam.w, cam.h);
     ctx.closePath();
     ctx.fill();
+
+    // Lit snow caps on left-facing ridge slopes
+    ctx.save();
+    ctx.globalAlpha = snowAlpha;
+    ctx.fillStyle = snowColor;
+    for (const p of peaks) {
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + 28, p.y + 42);
+      ctx.lineTo(p.x + 6, p.y + 34);
+      ctx.lineTo(p.x - 24, p.y + 48);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawIceCaveSilhouettes() {
+    const caveY = cam.h * 0.81;
+    const spacing = 520;
+    const offset = -(cam.x * 0.38) % spacing;
+    for (let x = offset - spacing; x <= cam.w + spacing; x += spacing) {
+      // Crystalline ice cliff surrounding the cave mouth
+      ctx.fillStyle = "rgba(18, 48, 78, 0.72)";
+      ctx.beginPath();
+      ctx.moveTo(x - 105, caveY);
+      ctx.lineTo(x - 75, caveY - 92);
+      ctx.lineTo(x, caveY - 122);
+      ctx.lineTo(x + 78, caveY - 88);
+      ctx.lineTo(x + 108, caveY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dark glowing ice cave archway interior
+      const caveGrad = ctx.createRadialGradient(x, caveY - 22, 8, x, caveY - 22, 62);
+      caveGrad.addColorStop(0, "rgba(110, 224, 255, 0.32)");
+      caveGrad.addColorStop(0.55, "rgba(22, 58, 92, 0.82)");
+      caveGrad.addColorStop(1, "rgba(8, 22, 42, 0.95)");
+      ctx.fillStyle = caveGrad;
+      ctx.beginPath();
+      ctx.arc(x, caveY, 46, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hanging stalactites inside cave mouth
+      ctx.fillStyle = "rgba(195, 240, 255, 0.55)";
+      for (let s = -2; s <= 2; s++) {
+        const sx = x + s * 14;
+        const sh = 12 + (2 - Math.abs(s)) * 5;
+        ctx.beginPath();
+        ctx.moveTo(sx - 4, caveY - 38 + Math.abs(s) * 4);
+        ctx.lineTo(sx + 4, caveY - 38 + Math.abs(s) * 4);
+        ctx.lineTo(sx, caveY - 38 + Math.abs(s) * 4 + sh);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
   }
 
   function drawWorld() {
@@ -774,17 +903,29 @@
     }
     ctx.globalAlpha = 1;
 
-    // Snowflakes
-    ctx.fillStyle = "#eef9ff";
-    for (const s of snowflakes) {
-      ctx.globalAlpha = s.alpha;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
     ctx.restore();
+
+    // Screen-space multi-depth realistic snowfall
+    for (const s of snowflakes) {
+      ctx.save();
+      ctx.globalAlpha = s.alpha;
+      if (s.layer === 2) {
+        // Soft bokeh glow on foreground flakes
+        const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2);
+        g.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        g.addColorStop(1, "rgba(200, 240, 255, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#eefaff";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   function drawPlayer() {
