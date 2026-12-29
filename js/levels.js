@@ -173,5 +173,84 @@ window.LEVELS = [
       { x: 1062, y: 410, h: 115 },
       { x: 2430, y: 260, h: 150 }
     ]
+  },
+  {
+    name: "Crystal Cave",
+    hint: "Follow the glowing crystals, activate the Crystal Switch to open the Ice Gate, and reach the exit!",
+    worldWidth: 2680,
+    worldHeight: 900,
+    spawn: { x: 95, y: 540 },
+    portal: { x: 2490, y: 318 },
+    darkness: 0.68,
+    palette: {
+      skyTop: "#030712",
+      skyMid: "#091529",
+      skyBottom: "#122a44",
+      auroraA: "rgba(104, 240, 255, 0.14)",
+      auroraB: "rgba(192, 132, 252, 0.12)"
+    },
+    platforms: [
+      { x: 0, y: 610, w: 300, h: 290, kind: "solid" },
+      { x: 370, y: 570, w: 140, h: 26, kind: "crumble" },
+      { x: 580, y: 520, w: 145, h: 26, kind: "moving", dx: 110, dy: 0, speed: 1.9 },
+      { x: 870, y: 500, w: 230, h: 400, kind: "solid", slippery: true },
+      { x: 1165, y: 440, w: 140, h: 26, kind: "crumble" },
+      { x: 1370, y: 390, w: 165, h: 26, kind: "solid" },
+      { x: 1600, y: 450, w: 140, h: 26, kind: "moving", dx: 0, dy: -105, speed: 2.0 },
+      { x: 1810, y: 420, w: 260, h: 480, kind: "solid" },
+      { x: 2140, y: 400, w: 145, h: 26, kind: "crumble" },
+      { x: 2350, y: 400, w: 330, h: 500, kind: "solid" }
+    ],
+    spikes: [
+      { x: 955, y: 484, w: 48 },
+      { x: 1895, y: 404, w: 48 },
+      { x: 1975, y: 404, w: 48 }
+    ],
+    icicles: [
+      { x: 440, y: 90, range: 500 },
+      { x: 1235, y: 60, range: 420 },
+      { x: 2212, y: 50, range: 380 }
+    ],
+    movingObstacles: [
+      { x: 640, y: 430, dx: 0, dy: 80, speed: 2.3, r: 16 },
+      { x: 1452, y: 310, dx: 85, dy: 0, speed: 2.2, r: 16 },
+      { x: 1940, y: 315, dx: 95, dy: 0, speed: 2.5, r: 16 }
+    ],
+    fallingBlocks: [
+      { x: 1005, y: 120, w: 54, h: 46, range: 390 },
+      { x: 1640, y: 60, w: 54, h: 48, range: 390 }
+    ],
+    switches: [
+      { id: "caveGate", x: 1452, y: 374 }
+    ],
+    gates: [
+      { id: "caveGate", x: 2385, y: 260, w: 24, h: 140 }
+    ],
+    shards: [
+      { x: 210, y: 545 },
+      { x: 440, y: 500 },
+      { x: 700, y: 430 },
+      { x: 980, y: 395, hidden: true },
+      { x: 1235, y: 370 },
+      { x: 1452, y: 320 },
+      { x: 1670, y: 245, hidden: true },
+      { x: 1940, y: 335 },
+      { x: 2212, y: 330 },
+      { x: 2425, y: 335 }
+    ],
+    ruins: [
+      { x: 150, y: 610, h: 105 },
+      { x: 2490, y: 400, h: 140 }
+    ],
+    decorCrystals: [
+      { x: 70, y: 610, h: 46, color: "#6ef0ff" },
+      { x: 260, y: 610, h: 36, color: "#c084fc" },
+      { x: 900, y: 500, h: 52, color: "#6ef0ff" },
+      { x: 1070, y: 500, h: 40, color: "#80ffdb" },
+      { x: 1390, y: 390, h: 38, color: "#c084fc" },
+      { x: 1840, y: 420, h: 54, color: "#6ef0ff" },
+      { x: 2040, y: 420, h: 42, color: "#c084fc" },
+      { x: 2560, y: 400, h: 58, color: "#80ffdb" }
+    ]
   }
 ];

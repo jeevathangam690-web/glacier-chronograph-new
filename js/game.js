@@ -66,6 +66,8 @@
   let icicles = [];
   let movingObstacles = [];
   let fallingBlocks = [];
+  let switches = [];
+  let gates = [];
   let shards = [];
   let particles = [];
   let snowflakes = [];
@@ -197,6 +199,8 @@
       state: "hang",
       timer: 0
     }));
+    switches = (level.switches || []).map((sw) => ({ ...sw, active: false }));
+    gates = (level.gates || []).map((gt) => ({ ...gt, open: false, openProgress: 0 }));
     shards = level.shards.map((sh) => ({
       ...sh,
       collected: false,
@@ -520,6 +524,15 @@
         player.vx = 0;
       }
     }
+    // Collide with locked ice barrier gates
+    for (const gt of gates) {
+      if (gt.open) continue;
+      if (rectOverlap(player.x, player.y, player.w, player.h, gt.x, gt.y, gt.w, gt.h)) {
+        if (player.vx > 0) player.x = gt.x - player.w;
+        else if (player.vx < 0) player.x = gt.x + gt.w;
+        player.vx = 0;
+      }
+    }
 
     // Move Y + resolve
     const wasGrounded = player.grounded;
@@ -647,6 +660,27 @@
           fb.vy = 0;
           fb.state = "hang";
         }
+      }
+    }
+
+    // Crystal switches & puzzle gates
+    for (const sw of switches) {
+      if (!sw.active && rectOverlap(player.x, player.y, player.w, player.h, sw.x - 20, sw.y - 16, 40, 28)) {
+        sw.active = true;
+        sound.shard();
+        shake = 6;
+        spawnBurst(sw.x, sw.y, "#6ef0ff", 20, 180);
+        for (const gt of gates) {
+          if (gt.id === sw.id) {
+            gt.open = true;
+            spawnBurst(gt.x + gt.w / 2, gt.y + gt.h / 2, "#6ef0ff", 22, 160);
+          }
+        }
+      }
+    }
+    for (const gt of gates) {
+      if (gt.open && gt.openProgress < 1) {
+        gt.openProgress = Math.min(1, gt.openProgress + dt * 2.2);
       }
     }
 
@@ -1032,6 +1066,67 @@
       ctx.restore();
     }
 
+    // Glowing cave crystal clusters
+    for (const cr of level.decorCrystals || []) {
+      ctx.save();
+      ctx.translate(cr.x, cr.y);
+      ctx.fillStyle = cr.color || "#6ef0ff";
+      ctx.shadowColor = cr.color || "#6ef0ff";
+      ctx.shadowBlur = 18;
+      ctx.globalAlpha = 0.85;
+      // Center spire
+      ctx.beginPath();
+      ctx.moveTo(-7, 0);
+      ctx.lineTo(0, -cr.h);
+      ctx.lineTo(7, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Left angled crystal
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(-10, -cr.h * 0.62);
+      ctx.lineTo(-4, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Right angled crystal
+      ctx.beginPath();
+      ctx.moveTo(4, 0);
+      ctx.lineTo(11, -cr.h * 0.56);
+      ctx.lineTo(14, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Crystal switches
+    for (const sw of switches) {
+      ctx.save();
+      ctx.fillStyle = sw.active ? "#80ffdb" : "#c084fc";
+      ctx.shadowColor = sw.active ? "#80ffdb" : "#c084fc";
+      ctx.shadowBlur = sw.active ? 20 : 12;
+      ctx.beginPath();
+      ctx.roundRect(sw.x - 16, sw.y + (sw.active ? 8 : 0), 32, sw.active ? 8 : 16, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Locked ice barrier gates
+    for (const gt of gates) {
+      if (gt.openProgress >= 1) continue;
+      const drawH = gt.h * (1 - gt.openProgress);
+      ctx.save();
+      ctx.fillStyle = "rgba(110, 240, 255, 0.52)";
+      ctx.strokeStyle = "#d9fbff";
+      ctx.lineWidth = 2;
+      ctx.shadowColor = "rgba(110, 240, 255, 0.7)";
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.roundRect(gt.x, gt.y, gt.w, drawH, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Falling ice blocks
     for (const fb of fallingBlocks) {
       if (fb.state === "wait") continue;
@@ -1331,6 +1426,19 @@
   function render() {
     drawBackground();
     if (level) drawWorld();
+    if (level && level.darkness) {
+      // Mysterious cave darkness with warm lantern glow around player
+      const px = player.x + player.w / 2 - cam.x;
+      const py = player.y + player.h / 2 - cam.y;
+      ctx.save();
+      const dark = ctx.createRadialGradient(px, py, 75, px, py, 340);
+      dark.addColorStop(0, "rgba(3, 8, 20, 0)");
+      dark.addColorStop(0.6, `rgba(3, 8, 20, ${(level.darkness * 0.55).toFixed(2)})`);
+      dark.addColorStop(1, `rgba(3, 8, 20, ${level.darkness})`);
+      ctx.fillStyle = dark;
+      ctx.fillRect(0, 0, cam.w, cam.h);
+      ctx.restore();
+    }
     drawChronoOverlay();
   }
 
