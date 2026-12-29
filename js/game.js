@@ -1351,44 +1351,87 @@
       ctx.restore();
     }
 
-    // Sundial Portal (Special Royal Exit Gate on final level)
+    // Clearly visible arched Exit Door (Special Royal Exit Gate on final level)
     const pt = level.portal;
+    const doorLocked = gates.some((gt) => !gt.open);
     ctx.save();
     ctx.translate(pt.x, pt.y + 32);
-    if (level.specialPortal) {
-      const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 74);
-      aura.addColorStop(0, "rgba(255, 232, 155, 0.45)");
-      aura.addColorStop(0.55, "rgba(110, 232, 255, 0.22)");
-      aura.addColorStop(1, "rgba(110, 232, 255, 0)");
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(0, 0, 74, 0, Math.PI * 2);
-      ctx.fill();
 
-      ctx.strokeStyle = "#ffe39e";
-      ctx.lineWidth = 5;
-      ctx.shadowColor = "rgba(255, 212, 121, 0.9)";
-      ctx.shadowBlur = 28;
-      ctx.beginPath();
-      ctx.arc(0, 0, 46, 0, Math.PI * 2);
-      ctx.stroke();
+    // Outer glow aura
+    const auraRadius = level.specialPortal ? 78 : 60;
+    const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, auraRadius);
+    if (doorLocked) {
+      aura.addColorStop(0, "rgba(192, 132, 252, 0.32)");
+      aura.addColorStop(1, "rgba(192, 132, 252, 0)");
+    } else {
+      aura.addColorStop(0, "rgba(255, 232, 155, 0.5)");
+      aura.addColorStop(0.55, "rgba(110, 232, 255, 0.25)");
+      aura.addColorStop(1, "rgba(110, 232, 255, 0)");
     }
-    ctx.strokeStyle = "#ffd479";
-    ctx.lineWidth = 4;
-    ctx.shadowColor = "rgba(255, 212, 121, 0.7)";
-    ctx.shadowBlur = 20;
+    ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, 0, 38, 0, Math.PI * 2);
+    ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Arched door interior
+    ctx.fillStyle = doorLocked ? "rgba(46, 30, 74, 0.88)" : "rgba(38, 120, 168, 0.82)";
+    ctx.beginPath();
+    ctx.moveTo(-26, 48);
+    ctx.lineTo(-26, -6);
+    ctx.arc(0, -6, 26, Math.PI, 0, false);
+    ctx.lineTo(26, 48);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ornate golden door frame
+    ctx.strokeStyle = doorLocked ? "#c084fc" : level.specialPortal ? "#ffe39e" : "#ffd479";
+    ctx.lineWidth = level.specialPortal ? 6 : 5;
+    ctx.shadowColor = doorLocked ? "rgba(192, 132, 252, 0.75)" : "rgba(255, 212, 121, 0.85)";
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.moveTo(-26, 48);
+    ctx.lineTo(-26, -6);
+    ctx.arc(0, -6, 26, Math.PI, 0, false);
+    ctx.lineTo(26, 48);
+    ctx.closePath();
     ctx.stroke();
 
+    // Spinning chronograph ring inside the door
+    ctx.save();
     ctx.rotate(worldTime * (chronoActive ? 0.25 : 1.1));
-    ctx.strokeStyle = "#a8e6ff";
+    ctx.strokeStyle = doorLocked ? "#e0c3fc" : "#a8e6ff";
     ctx.lineWidth = 2;
-    ctx.setLineDash([8, 6]);
+    ctx.setLineDash([7, 5]);
     ctx.beginPath();
-    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.arc(0, 4, 17, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.restore();
+
+    // Door threshold base
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#eefaff";
+    ctx.beginPath();
+    ctx.roundRect(-34, 46, 68, 7, 3);
+    ctx.fill();
+
+    // Floating EXIT sign above the door
+    const bobSign = Math.sin(worldTime * 3.0) * 3;
+    ctx.font = "bold 12px Segoe UI, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const label = level.specialPortal ? "ROYAL EXIT" : "EXIT";
+    const pillW = level.specialPortal ? 88 : 54;
+    ctx.fillStyle = "rgba(9, 21, 41, 0.85)";
+    ctx.strokeStyle = doorLocked ? "#c084fc" : "#ffd479";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-pillW / 2, -62 + bobSign, pillW, 20, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = doorLocked ? "#e0c3fc" : "#ffe39e";
+    ctx.fillText(label, 0, -52 + bobSign);
+
     ctx.restore();
 
     // Rewind / Time Trail
