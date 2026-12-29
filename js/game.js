@@ -65,6 +65,7 @@
   let spikes = [];
   let icicles = [];
   let movingObstacles = [];
+  let fallingBlocks = [];
   let shards = [];
   let particles = [];
   let snowflakes = [];
@@ -187,6 +188,14 @@
       currY: mo.y,
       phase: Math.random() * Math.PI * 2,
       spin: 0
+    }));
+    fallingBlocks = (level.fallingBlocks || []).map((fb) => ({
+      ...fb,
+      baseY: fb.y,
+      currY: fb.y,
+      vy: 0,
+      state: "hang",
+      timer: 0
     }));
     shards = level.shards.map((sh) => ({
       ...sh,
@@ -437,19 +446,22 @@
       player.y += player.onPlatform.dyFrame;
     }
 
-    // Player horizontal movement
+    // Player horizontal movement (lower friction on slippery ice)
+    const onSlippery = player.grounded && player.onPlatform && player.onPlatform.slippery;
+    const effAccel = onSlippery ? ACCEL * 0.42 : ACCEL;
+    const effFriction = onSlippery ? FRICTION * 0.14 : FRICTION;
     let moveDir = 0;
     if (keys.left) moveDir -= 1;
     if (keys.right) moveDir += 1;
 
     if (moveDir !== 0) {
       player.facing = moveDir;
-      player.vx += moveDir * ACCEL * dt;
+      player.vx += moveDir * effAccel * dt;
       if (Math.abs(player.vx) > MOVE_SPEED) {
         player.vx = moveDir * MOVE_SPEED;
       }
     } else {
-      const decel = FRICTION * dt;
+      const decel = effFriction * dt;
       if (Math.abs(player.vx) <= decel) player.vx = 0;
       else player.vx -= Math.sign(player.vx) * decel;
     }
@@ -598,6 +610,43 @@
       const dist = Math.hypot(px - mo.currX, py - mo.currY);
       if (dist < mo.r + 12) {
         damagePlayer();
+      }
+    }
+
+    // Falling ice blocks (affected by Chrono Slow)
+    for (const fb of fallingBlocks) {
+      const distX = Math.abs(player.x + player.w / 2 - (fb.x + fb.w / 2));
+      if (fb.state === "hang") {
+        if (distX < 140 && player.y > fb.currY) {
+          fb.state = "shake";
+          fb.timer = 0.42;
+        }
+      } else if (fb.state === "shake") {
+        fb.timer -= envDt;
+        if (fb.timer <= 0) {
+          fb.state = "fall";
+          fb.vy = 70;
+        }
+      } else if (fb.state === "fall") {
+        fb.vy += 860 * envDt;
+        fb.currY += fb.vy * envDt;
+        if (rectOverlap(player.x + 3, player.y + 3, player.w - 6, player.h - 6, fb.x + 2, fb.currY + 2, fb.w - 4, fb.h - 4)) {
+          damagePlayer();
+          fb.state = "wait";
+          fb.timer = 1.9;
+        } else if (fb.currY > fb.baseY + fb.range) {
+          spawnBurst(fb.x + fb.w / 2, fb.currY + fb.h, "#b8efff", 12, 130);
+          sound.crack();
+          fb.state = "wait";
+          fb.timer = 2.0;
+        }
+      } else if (fb.state === "wait") {
+        fb.timer -= envDt;
+        if (fb.timer <= 0) {
+          fb.currY = fb.baseY;
+          fb.vy = 0;
+          fb.state = "hang";
+        }
       }
     }
 
@@ -915,10 +964,14 @@
       ctx.fill();
 
       // Snow / ice cap
-      ctx.fillStyle = p.kind === "moving" ? "#ffd479" : "#d8f4ff";
+      ctx.fillStyle = p.kind === "moving" ? "#ffd479" : p.slippery ? "#7be7ff" : "#d8f4ff";
       ctx.beginPath();
       ctx.roundRect(p.x + ox, p.y, p.w, 8, [6, 6, 2, 2]);
       ctx.fill();
+      if (p.slippery) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.fillRect(p.x + ox + 8, p.y + 2, Math.max(12, p.w - 16), 2);
+      }
     }
 
     // Spikes
@@ -979,15 +1032,35 @@
       ctx.restore();
     }
 
-    // Chrono Shards
+    // Falling ice blocks
+    for (const fb of fallingBlocks) {
+      if (fb.state === "wait") continue;
+      const jx = fb.state === "shake" ? (Math.random() - 0.5) * 5 : 0;
+      const grad = ctx.createLinearGradient(fb.x, fb.currY, fb.x, fb.currY + fb.h);
+      grad.addColorStop(0, "#d9f7ff");
+      grad.addColorStop(0.5, "#6dc5eb");
+      grad.addColorStop(1, "#2a6f96");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(fb.x + jx, fb.currY, fb.w, fb.h, 6);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Chrono Shards (hidden crystals shimmer faintly until you get close)
     for (const sh of shards) {
       if (sh.collected) continue;
       const sy = sh.y + Math.sin(sh.bob) * 6;
+      const dist = Math.hypot(player.x + player.w / 2 - sh.x, player.y + player.h / 2 - sy);
+      const alpha = sh.hidden ? Math.max(0.18, Math.min(1, 1 - (dist - 70) / 140)) : 1;
       ctx.save();
+      ctx.globalAlpha = alpha;
       ctx.translate(sh.x, sy);
       ctx.rotate(worldTime * 1.4 + sh.bob);
-      ctx.fillStyle = "#ffd479";
-      ctx.shadowColor = "rgba(255, 212, 121, 0.85)";
+      ctx.fillStyle = sh.hidden ? "#9ff3ff" : "#ffd479";
+      ctx.shadowColor = sh.hidden ? "rgba(159, 243, 255, 0.85)" : "rgba(255, 212, 121, 0.85)";
       ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.moveTo(0, -13);

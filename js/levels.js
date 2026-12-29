@@ -114,60 +114,64 @@ window.LEVELS = [
     ]
   },
   {
-    name: "The Frozen Spire",
-    hint: "Master the Chronograph to ascend the ancient summit.",
-    worldWidth: 2550,
-    worldHeight: 900,
-    spawn: { x: 100, y: 590 },
-    portal: { x: 2350, y: 178 },
+    name: "Ice Mountains",
+    hint: "Watch your footing on slippery ice, dodge falling ice blocks, and seek out hidden crystals!",
+    worldWidth: 2620,
+    worldHeight: 920,
+    spawn: { x: 95, y: 610 },
+    portal: { x: 2430, y: 178 },
     palette: {
-      skyTop: "#081020",
-      skyMid: "#142645",
-      skyBottom: "#2a4e73",
+      skyTop: "#060e1d",
+      skyMid: "#112442",
+      skyBottom: "#284c75",
       auroraA: "rgba(110, 247, 210, 0.16)",
-      auroraB: "rgba(255, 200, 110, 0.10)"
+      auroraB: "rgba(255, 200, 110, 0.12)"
     },
     platforms: [
-      { x: 0, y: 660, w: 300, h: 260, kind: "solid" },
-      { x: 360, y: 600, w: 140, h: 26, kind: "moving", dx: 90, dy: -40, speed: 1.8 },
-      { x: 620, y: 520, w: 150, h: 26, kind: "crumble" },
-      { x: 840, y: 460, w: 180, h: 420, kind: "solid" },
-      { x: 1080, y: 400, w: 140, h: 26, kind: "moving", dx: 0, dy: -110, speed: 2.0 },
-      { x: 1290, y: 310, w: 150, h: 26, kind: "crumble" },
-      { x: 1500, y: 350, w: 200, h: 460, kind: "solid" },
-      { x: 1760, y: 310, w: 130, h: 26, kind: "moving", dx: 110, dy: -50, speed: 2.1 },
-      { x: 2020, y: 260, w: 130, h: 26, kind: "crumble" },
-      { x: 2210, y: 260, w: 340, h: 640, kind: "solid" }
+      { x: 0, y: 680, w: 280, h: 240, kind: "solid" },
+      { x: 350, y: 620, w: 145, h: 26, kind: "solid", slippery: true },
+      { x: 565, y: 545, w: 135, h: 26, kind: "solid", slippery: true },
+      { x: 765, y: 465, w: 140, h: 26, kind: "crumble" },
+      { x: 970, y: 410, w: 185, h: 510, kind: "solid", slippery: true },
+      { x: 1225, y: 355, w: 130, h: 26, kind: "moving", dx: 0, dy: -95, speed: 2.1 },
+      { x: 1435, y: 270, w: 140, h: 26, kind: "crumble" },
+      { x: 1645, y: 315, w: 210, h: 605, kind: "solid", slippery: true },
+      { x: 1925, y: 285, w: 125, h: 26, kind: "moving", dx: 95, dy: -45, speed: 2.2 },
+      { x: 2170, y: 260, w: 105, h: 26, kind: "solid", slippery: true },
+      { x: 2330, y: 260, w: 290, h: 660, kind: "solid" }
     ],
     spikes: [
-      { x: 900, y: 444, w: 48 },
-      { x: 1560, y: 334, w: 48 },
-      { x: 1630, y: 334, w: 48 }
+      { x: 1040, y: 394, w: 48 },
+      { x: 1715, y: 299, w: 48 },
+      { x: 1785, y: 299, w: 48 }
     ],
     icicles: [
-      { x: 420, y: 120, range: 520 },
-      { x: 695, y: 80, range: 480 },
-      { x: 1150, y: 50, range: 390 },
-      { x: 1365, y: 40, range: 340 },
-      { x: 1830, y: 40, range: 340 },
-      { x: 2085, y: 30, range: 310 }
+      { x: 632, y: 90, range: 480 },
+      { x: 1290, y: 50, range: 360 },
+      { x: 1990, y: 40, range: 310 }
+    ],
+    fallingBlocks: [
+      { x: 405, y: 180, w: 54, h: 48, range: 440 },
+      { x: 810, y: 110, w: 58, h: 50, range: 370 },
+      { x: 1475, y: 30, w: 56, h: 48, range: 260 },
+      { x: 2195, y: 30, w: 52, h: 46, range: 240 }
     ],
     shards: [
-      { x: 230, y: 590 },
-      { x: 460, y: 505 },
-      { x: 695, y: 450 },
-      { x: 930, y: 375 },
-      { x: 1150, y: 235 },
-      { x: 1365, y: 235 },
-      { x: 1600, y: 265 },
-      { x: 1880, y: 190 },
-      { x: 2085, y: 190 }
+      { x: 215, y: 615 },
+      { x: 422, y: 545 },
+      { x: 632, y: 470 },
+      { x: 835, y: 350, hidden: true },
+      { x: 1062, y: 325 },
+      { x: 1290, y: 195 },
+      { x: 1505, y: 180, hidden: true },
+      { x: 1750, y: 215 },
+      { x: 2020, y: 170, hidden: true },
+      { x: 2222, y: 190 }
     ],
     ruins: [
-      { x: 160, y: 660, h: 110 },
-      { x: 930, y: 460, h: 120 },
-      { x: 1600, y: 350, h: 110 },
-      { x: 2350, y: 260, h: 150 }
+      { x: 140, y: 680, h: 110 },
+      { x: 1062, y: 410, h: 115 },
+      { x: 2430, y: 260, h: 150 }
     ]
   }
 ];
